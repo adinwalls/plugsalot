@@ -147,7 +147,17 @@ PlugsalotEditor::PlugsalotEditor(PlugsalotProcessor& p)
     constrainer.setSizeLimits(640, 400, 2560, 1600);
     setConstrainer(&constrainer);
     setResizable(true, true);
-    setSize(1120, 700);
+    {
+        // Reopen at the saved size when there is one, otherwise a size that fits the screen.
+        int w = proc.editorWidth > 0 ? proc.editorWidth : 1120;
+        const auto area = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay() != nullptr
+                              ? juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea
+                              : juce::Rectangle<int>(0, 0, 1920, 1080);
+        const double aspect = (double) designWidth / (double) designHeight;
+        const int maxW = juce::jmax(640, juce::jmin((int) ((area.getHeight() - 80) * aspect), area.getWidth() - 40));
+        w = juce::jlimit(640, juce::jmin(2560, maxW), w);
+        setSize(w, juce::roundToInt((double) w / aspect));
+    }
     bottom.undo.setEnabled(proc.canUndo());
     bottom.clear.setEnabled(! proc.getChain().isEmpty());
     refreshStatus();
@@ -276,8 +286,17 @@ void PlugsalotEditor::changeListenerCallback(juce::ChangeBroadcaster*)
 
 void PlugsalotEditor::resized()
 {
-    const float scale = (float) getWidth() / (float) designWidth;
-    stage.setTransform(juce::AffineTransform::scale(scale));
+    // Fit the whole stage inside whatever size the host gives us (some hosts ignore the aspect
+    // ratio), centred, so nothing is clipped. Using the width alone cut off the bottom of the UI.
+    const float scale = juce::jmin((float) getWidth() / (float) designWidth, (float) getHeight() / (float) designHeight);
+    const float dx = ((float) getWidth() - scale * (float) designWidth) * 0.5f;
+    const float dy = ((float) getHeight() - scale * (float) designHeight) * 0.5f;
+    stage.setTransform(juce::AffineTransform::scale(scale).translated(dx, dy));
+    if (getWidth() >= 640 && getHeight() >= 400)
+    {
+        proc.editorWidth = getWidth();
+        proc.editorHeight = getHeight();
+    }
 }
 
 } // namespace plugsalot

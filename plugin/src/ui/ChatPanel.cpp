@@ -128,7 +128,12 @@ ChatPanel::ChatPanel(PlugsalotProcessor& p) : proc(p)
     input.setColour(juce::TextEditor::focusedOutlineColourId, vintage::col::note);
     input.setTooltip("Give Plugsalot as much detail as possible so it can dial in your settings. "
                      "Tell it how the instrument or voice was recorded, what's in the mix with it etc.");
-    input.onReturnKey = [this] { send(input.getText()); };
+    input.onReturnKey = [this]
+    {
+        // Enter on an empty box does nothing; the "Set up a chain" button is the way to ask for a starting chain.
+        if (input.getText().trim().isNotEmpty())
+            send(input.getText());
+    };
     addAndMakeVisible(input);
 
     sendButton.onClick = [this] { send(input.getText()); };
@@ -186,7 +191,11 @@ void ChatPanel::openTypingWindow()
         {
             if (safeThis == nullptr)
                 return;
-            safeThis->send(text);
+            if (text.trim().isEmpty())
+                return;
+            // If it could not be sent (no key yet, or still busy) the text goes back into the chat box.
+            if (! safeThis->send(text))
+                safeThis->input.setText(text, false);
             if (safeThis->typingWindow != nullptr)
                 safeThis->typingWindow->setVisible(false);
         },
@@ -216,13 +225,20 @@ void ChatPanel::mouseDown(const juce::MouseEvent& e)
     }
 }
 
-void ChatPanel::send(const juce::String& text)
+bool ChatPanel::send(const juce::String& text)
 {
     if (proc.isAiBusy())
-        return;
-    proc.askAi(text);
+    {
+        // Keep what was typed rather than dropping it; it can be sent once the reply arrives.
+        busy.setText("Still thinking...", juce::dontSendNotification);
+        return false;
+    }
+    // Only clear the box when the message really went out (no API key => keep the text).
+    if (! proc.askAi(text))
+        return false;
     input.clear();
     refresh();
+    return true;
 }
 
 void ChatPanel::timerCallback()
