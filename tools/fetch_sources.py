@@ -6,6 +6,9 @@ a source already at the right commit is skipped.
 
     python3 tools/fetch_sources.py            # all sources
     python3 tools/fetch_sources.py dusk-audio  # just one
+
+A source with "optional": true in sources.json is skipped with a warning if its
+fetch fails, instead of failing the run.
 """
 
 from __future__ import annotations
@@ -63,7 +66,16 @@ def main() -> int:
         return 2
     print(f"Fetching {len(keys)} source(s) into {args.cache_dir}")
     for k in keys:
-        fetch(k, sources[k], args.cache_dir)
+        try:
+            fetch(k, sources[k], args.cache_dir)
+        except subprocess.CalledProcessError as e:
+            if not sources[k].get("optional"):
+                raise
+            # Optional sources (e.g. a private repo CI cannot read) must not block
+            # the build; nothing in the catalogue pipeline reads them.
+            lines = (e.stderr or "").strip().splitlines()
+            print(f"::warning::optional source {k} could not be fetched, skipping ({lines[-1] if lines else e})")
+            print(f"  {k}: SKIPPED (optional, fetch failed)")
     return 0
 
 
