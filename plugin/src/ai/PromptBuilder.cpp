@@ -72,4 +72,14 @@ juce::String PromptBuilder::retryTurn(const juce::StringArray& errors)
          + "\nSend a corrected reply as a single JSON object, following the hard limits.";
 }
 
+juce::String PromptBuilder::retryJsonTurn(bool truncated)
+{
+    return juce::String(truncated ? "Your reply was cut off before the JSON object was complete. "
+                                  : "Plugsalot could not read that reply as JSON. ")
+         + "Send the answer again as a single, complete JSON object with nothing before or after it, "
+           "no markdown fences, and no comments. Keep it short: only the modules and parameters that matter "
+           "(leave out parameters that stay at their default) and an explanation of one or two sentences. "
+           "If part of the request has no matching catalogue module, use the closest ones and say in the explanation what you left out.";
+}
+
 } // namespace plugsalot

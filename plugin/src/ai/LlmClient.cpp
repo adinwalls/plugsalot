@@ -204,7 +204,7 @@ LlmResult LlmClient::completeOnce(const ProviderSettings& s, const juce::String&
     {
         auto* body = new juce::DynamicObject();
         body->setProperty("model", model);
-        body->setProperty("max_tokens", 2048);
+        body->setProperty("max_tokens", 8192);
 
         auto* block = new juce::DynamicObject();
         block->setProperty("type", "text");
@@ -237,6 +237,7 @@ LlmResult LlmClient::completeOnce(const ProviderSettings& s, const juce::String&
                 if (c.getProperty("type", {}).toString() == "text")
                     text << c.getProperty("text", {}).toString();
         r.text = text;
+        r.truncated = parsed.getProperty("stop_reason", {}).toString() == "max_tokens";
         r.ok = text.isNotEmpty();
         if (! r.ok)
             r.error = "The AI returned an empty reply.";
@@ -266,7 +267,7 @@ LlmResult LlmClient::completeOnce(const ProviderSettings& s, const juce::String&
     auto* gen = new juce::DynamicObject();
     gen->setProperty("responseMimeType", "application/json");
     gen->setProperty("temperature", 0.3);
-    gen->setProperty("maxOutputTokens", 4096);
+    gen->setProperty("maxOutputTokens", 8192);
     // Gemini 2.5 Flash "thinks" before answering by default, which can add tens
     // of seconds. The reply is a schema-checked JSON chain (and we retry on a
     // rule break), so cap the thinking. Only 2.5 Flash/Flash-Lite are known to
@@ -293,6 +294,8 @@ LlmResult LlmClient::completeOnce(const ProviderSettings& s, const juce::String&
                 if (! (bool) p.getProperty("thought", false))
                     text << p.getProperty("text", {}).toString();
     r.text = text;
+    if (auto* arr = v.getProperty("candidates", {}).getArray(); arr != nullptr && ! arr->isEmpty())
+        r.truncated = arr->getReference(0).getProperty("finishReason", {}).toString() == "MAX_TOKENS";
     r.ok = text.isNotEmpty();
     if (! r.ok)
     {
@@ -343,6 +346,40 @@ LlmResult LlmClient::testConnection(const ProviderSettings& s)
     return complete(s, "Reply with the JSON object {\"ok\": true}.", { { true, "Test" } });
 }
 
+// Returns the first balanced {...} object in `t` at or after `from` that parses,
+// skipping braces inside strings. Handles prose before/after the JSON and
+// braces in the prose itself.
+static juce::var findJsonObject(const juce::String& t)
+{
+    const int n = t.length();
+    for (int start = t.indexOfChar('{'); start >= 0 && start < n; start = t.indexOfChar(start + 1, '{'))
+    {
+        int depth = 0;
+        bool inString = false, escaped = false;
+        for (int i = start; i < n; ++i)
+        {
+            const auto c = t[i];
+            if (inString)
+            {
+                if (escaped)            escaped = false;
+                else if (c == '\\')     escaped = true;
+                else if (c == '"')      inString = false;
+                continue;
+            }
+            if (c == '"')               inString = true;
+            else if (c == '{')          ++depth;
+            else if (c == '}' && --depth == 0)
+            {
+                auto v = juce::JSON::parse(t.substring(start, i + 1));
+                if (v.isObject())
+                    return v;
+                break;   // balanced but invalid: try the next '{'
+            }
+        }
+    }
+    return {};
+}
+
 juce::var LlmClient::extractJson(const juce::String& reply)
 {
     auto t = reply.trim();
@@ -351,6 +388,9 @@ juce::var LlmClient::extractJson(const juce::String& reply)
     auto direct = juce::JSON::parse(t);
     if (direct.isObject())
         return direct;
+    auto found = findJsonObject(t);
+    if (found.isObject())
+        return found;
     // Fall back to the outermost {...} span.
     const int start = t.indexOfChar('{');
     const int end = t.lastIndexOfChar('}');

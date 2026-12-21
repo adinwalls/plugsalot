@@ -35,6 +35,7 @@ public:
                                  const ChainState* current, const juce::String& userText);
 
     static juce::String retryTurn(const juce::StringArray& errors);
+    static juce::String retryJsonTurn(bool truncated);
 };
 
 } // namespace plugsalot

@@ -22,6 +22,7 @@ struct AiOutcome
     juce::String model;
     bool retried = false;
     bool wasChangeList = false;
+    bool notJson = false;      // Kind::Error because the reply had no readable JSON object
 };
 
 class AiSession
@@ -44,7 +45,8 @@ public:
                           std::vector<ChatTurn>& turns) const;
 
     // Interpret one model reply against the current chain (no network).
-    AiOutcome interpret(const juce::String& replyText, const ChainState& current, const juce::String& cpuMode) const;
+    AiOutcome interpret(const juce::String& replyText, const ChainState& current, const juce::String& cpuMode,
+                        bool truncated = false) const;
 
 private:
     const Catalogue& catalogue;
