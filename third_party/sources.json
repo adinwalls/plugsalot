@@ -183,6 +183,7 @@
       "license": "GPL-3.0",
       "license_file": "LICENSE",
       "authors": "Adin Walls",
+      "optional": true,
       "includes": "TuneBrew Autotune engine (src/TuneEngine.hpp, src/KeyDetect.hpp), header-only",
       "sparse_paths": [
         "/LICENSE",
