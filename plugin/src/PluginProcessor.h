@@ -47,7 +47,11 @@ public:
     void setStateInformation(const void*, int) override;
 
     // Message thread API used by the editor.
-    void askAi(const juce::String& userText);
+    // Returns true when the message was accepted and sent; false means nothing was sent
+    // (no API key yet, or a reply is still pending) so the caller should keep the typed text.
+    bool askAi(const juce::String& userText);
+    // Last editor size, saved with the project so the window reopens at the size you left it.
+    int editorWidth = 0, editorHeight = 0;
     bool isAiBusy() const { return ai.isBusy(); }
     void setManualParam(int slot, const juce::String& paramId, const juce::var& value);
     void setManualBypass(int slot, bool bypass);

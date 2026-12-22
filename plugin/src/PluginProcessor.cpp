@@ -185,7 +185,7 @@ void PlugsalotProcessor::applyChain(ChainState newChain, bool pushUndo)
     sendChangeMessage();
 }
 
-void PlugsalotProcessor::askAi(const juce::String& userText)
+bool PlugsalotProcessor::askAi(const juce::String& userText)
 {
     auto settings = loadProviderSettings();
     if (settings.apiKey.isEmpty())
@@ -194,10 +194,10 @@ void PlugsalotProcessor::askAi(const juce::String& userText)
         sendChangeMessage();
         if (onNeedsApiKey)
             onNeedsApiKey();
-        return;
+        return false;
     }
     if (ai.isBusy())
-        return;
+        return false;
 
     addChat(ChatMessage::From::User, userText.trim().isNotEmpty() ? userText.trim() : "Set up a starting chain.");
     sendChangeMessage();
@@ -221,6 +221,7 @@ void PlugsalotProcessor::askAi(const juce::String& userText)
                 }
                 sendChangeMessage();
             });
+    return true;
 }
 
 void PlugsalotProcessor::setManualParam(int slot, const juce::String& paramId, const juce::var& value)
@@ -363,6 +364,11 @@ void PlugsalotProcessor::getStateInformation(juce::MemoryBlock& dest)
         msgs.add(juce::var(m));
     }
     o->setProperty("chat", msgs);
+    if (editorWidth > 0 && editorHeight > 0)
+    {
+        o->setProperty("editor_w", editorWidth);
+        o->setProperty("editor_h", editorHeight);
+    }
     const auto json = juce::JSON::toString(juce::var(o), true);
     dest.replaceAll(json.toRawUTF8(), json.getNumBytesAsUTF8());
 }
@@ -373,6 +379,8 @@ void PlugsalotProcessor::setStateInformation(const void* data, int size)
     if (! v.hasProperty("plugsalot_state"))
         return;
     ctx = SessionContext::fromVar(v.getProperty("context", {}));
+    editorWidth = (int) v.getProperty("editor_w", 0);
+    editorHeight = (int) v.getProperty("editor_h", 0);
     chat.clear();
     if (auto* msgs = v.getProperty("chat", {}).getArray())
         for (auto& m : *msgs)

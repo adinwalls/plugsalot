@@ -42,7 +42,7 @@ private:
         void paintButton(juce::Graphics&, bool over, bool down) override;
     };
 
-    void send(const juce::String& text);
+    bool send(const juce::String& text);
     void openTypingWindow();
     void mouseDown(const juce::MouseEvent&) override;
     void timerCallback() override;
