@@ -2,8 +2,9 @@
 // Look and feel for the whole plugin (see Vintage.h for the painters).
 #pragma once
 
+#include "TextBox.h"
 #include "Vintage.h"
-#include <juce_gui_basics/juce_gui_basics.h>
+#include <juce_audio_processors/juce_audio_processors.h>
 
 namespace plugsalot::theme
 {
@@ -90,20 +91,52 @@ public:
         const auto r = juce::Rectangle<float>(0, 0, (float) w, (float) h);
         vintage::drawDarkButton(g, r, box.isMouseOver(), false);
         juce::Path chevron;
-        const float cx = (float) w - 16.0f, cy = (float) h * 0.5f;
-        chevron.startNewSubPath(cx - 5.0f, cy - 2.5f);
-        chevron.lineTo(cx, cy + 2.5f);
-        chevron.lineTo(cx + 5.0f, cy - 2.5f);
+        const float cx = (float) w - 13.0f, cy = (float) h * 0.5f;
+        chevron.startNewSubPath(cx - 4.0f, cy - 2.0f);
+        chevron.lineTo(cx, cy + 2.0f);
+        chevron.lineTo(cx + 4.0f, cy - 2.0f);
         g.setColour(muted);
         g.strokePath(chevron, juce::PathStrokeType(1.6f));
     }
-    juce::Font getComboBoxFont(juce::ComboBox&) override { return vintage::body(15.0f); }
+    juce::Font getComboBoxFont(juce::ComboBox&) override { return vintage::body(13.5f); }
     void positionComboBoxText(juce::ComboBox& box, juce::Label& label) override
     {
-        label.setBounds(10, 1, box.getWidth() - 34, box.getHeight() - 2);
+        label.setBounds(6, 1, box.getWidth() - 26, box.getHeight() - 2);
         label.setFont(getComboBoxFont(box));
     }
-    juce::Font getPopupMenuFont() override { return vintage::body(15.0f); }
+    juce::Font getPopupMenuFont() override { return vintage::body(14.0f); }
+
+    // Menus are drawn inside the plugin, not as windows of their own: under COSMIC (X11 plugins run
+    // through XWayland) a separate menu window can open in the wrong place or close at once.
+    juce::Component* getParentComponentForMenuOptions(const juce::PopupMenu::Options& o) override
+    {
+        if (auto* target = o.getTargetComponent())
+            if (auto* editor = target->findParentComponentOfClass<juce::AudioProcessorEditor>())
+                return editor;
+        return LookAndFeel_V4::getParentComponentForMenuOptions(o);
+    }
+
+    // Typing a value into a slider's box: the same safe copy and paste as everywhere else.
+    juce::Label* createSliderTextBox(juce::Slider& slider) override
+    {
+        struct ValueLabel final : public juce::Label
+        {
+            void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override {}
+            juce::TextEditor* createEditorComponent() override
+            {
+                auto* box = new TextBox(getName());
+                box->applyFontToAllText(getLookAndFeel().getLabelFont(*this));
+                copyAllExplicitColoursTo(*box);
+                return box;
+            }
+        };
+        const std::unique_ptr<juce::Label> usual(LookAndFeel_V4::createSliderTextBox(slider));
+        auto* label = new ValueLabel();
+        label->setJustificationType(usual->getJustificationType());
+        label->setKeyboardType(juce::TextInputTarget::decimalKeyboard);
+        usual->copyAllExplicitColoursTo(*label);
+        return label;
+    }
 
     // ---- tooltips: gold heading, then plain text, in the dark box from the design ----
     static juce::TextLayout tooltipLayout(const juce::String& tip)

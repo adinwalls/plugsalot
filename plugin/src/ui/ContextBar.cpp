@@ -21,7 +21,7 @@ ContextBar::ContextBar(PlugsalotProcessor& p) : proc(p)
              [this]() -> juce::String& { return proc.context().cpuMode; });
 
     settingsButton.setButtonText("SETTINGS");
-    settingsButton.getProperties().set("fontSize", 16.0f);
+    settingsButton.getProperties().set("fontSize", 14.0f);
     addAndMakeVisible(settingsButton);
     status.setColour(juce::Label::textColourId, vintage::col::textLow);
     status.setJustificationType(juce::Justification::centredRight);
@@ -66,12 +66,18 @@ void ContextBar::refresh()
     sync(cpu, c.cpuMode);
 }
 
+juce::Rectangle<int> ContextBar::vuBounds() const { return { getWidth() - 14 - 84 - 14 - 112, 8, 112, 46 }; }
+
 void ContextBar::pushLevel(float peak)
 {
     const float db = peak > 1.0e-5f ? 20.0f * std::log10(peak) : -60.0f;
     const float target = juce::jlimit(0.0f, 1.0f, (db + 20.0f) / 23.0f);
     needle += (target - needle) * (target > needle ? 0.45f : 0.10f);
-    repaint(getWidth() - 270, 8, 160, 70);
+    // Runs 30 times a second: only redraw when the needle has visibly moved.
+    if (std::abs(needle - drawnNeedle) < 0.002f)
+        return;
+    drawnNeedle = needle;
+    repaint(vuBounds().expanded(4));
 }
 
 void ContextBar::paint(juce::Graphics& g)
@@ -82,29 +88,29 @@ void ContextBar::paint(juce::Graphics& g)
     g.drawHorizontalLine(getHeight() - 1, 0.0f, (float) getWidth());
 
     g.setColour(vintage::col::cream);
-    g.setFont(vintage::condensed(32.0f).withExtraKerningFactor(0.14f));
-    g.drawText("PLUGSALOT", 22, 12, 200, 38, juce::Justification::centredLeft);
+    g.setFont(vintage::condensed(26.0f).withExtraKerningFactor(0.14f));
+    g.drawText("PLUGSALOT", 16, 8, 170, 30, juce::Justification::centredLeft);
     g.setColour(vintage::col::textLow);
-    g.setFont(vintage::condensedMedium(11.5f).withExtraKerningFactor(0.18f));
-    g.drawText("BY ADIN WALLS", 23, 50, 200, 16, juce::Justification::centredLeft);
+    g.setFont(vintage::condensedMedium(10.5f).withExtraKerningFactor(0.18f));
+    g.drawText("BY ADIN WALLS", 17, 38, 170, 14, juce::Justification::centredLeft);
 
-    vintage::drawVu(g, juce::Rectangle<float>((float) getWidth() - 22.0f - 100.0f - 22.0f - 150.0f, 12.0f, 150.0f, 62.0f), needle);
+    vintage::drawVu(g, vuBounds().toFloat(), needle);
 }
 
 void ContextBar::resized()
 {
-    auto r = getLocalBounds().withTrimmedLeft(22 + 190 + 22).withTrimmedRight(22);
-    auto right = r.removeFromRight(100);
-    settingsButton.setBounds(right.getX(), 23, 100, 40);
-    status.setBounds(right.getX() - 60, 66, 160, 13);
-    const int widths[] = { 172, 112, 112, 122, 104 };
+    auto r = getLocalBounds().withTrimmedLeft(180).withTrimmedRight(14);
+    auto right = r.removeFromRight(84);
+    settingsButton.setBounds(right.getX(), 9, 84, 30);
+    status.setBounds(right.getX() - 6, 43, 90, 12);
+    const int widths[] = { 148, 90, 92, 98, 78 };
     Field* fields[] = { &source, &stage, &style, &character, &cpu };
     int x = r.getX();
     for (int i = 0; i < 5; ++i)
     {
-        fields[i]->label.setBounds(x, 22, widths[i], 14);
-        fields[i]->box.setBounds(x, 40, widths[i], 34);
-        x += widths[i] + 10;
+        fields[i]->label.setBounds(x, 8, widths[i], 12);
+        fields[i]->box.setBounds(x, 23, widths[i], 28);
+        x += widths[i] + 6;
     }
 }
 

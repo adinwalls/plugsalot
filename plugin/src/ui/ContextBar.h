@@ -33,7 +33,8 @@ private:
                   const juce::StringArray& values, std::function<juce::String&()> target);
 
     PlugsalotProcessor& proc;
-    float needle = 0.0f;
+    juce::Rectangle<int> vuBounds() const;
+    float needle = 0.0f, drawnNeedle = -1.0f;
     Field source, stage, style, character, cpu;
 };
 

@@ -10,10 +10,14 @@ using vintage::designHeight;
 using vintage::designWidth;
 
 // Where things sit in the design space.
-constexpr int headerX = 34, headerY = 20, headerW = 1212, headerH = 86;
-constexpr int rackX = 50, rackY = 120, rackW = 816, rackH = 600;
-constexpr int barY = rackY + rackH + 10, barH = 36;
-constexpr int chatX = rackX + rackW + 16, chatY = 120, chatW = 1230 - chatX, chatH = 646;
+constexpr int margin = 12;                                              // the wooden frame, all round
+constexpr int headerX = 22, headerY = margin, headerW = designWidth - 2 * headerX, headerH = 60;
+constexpr int rackX = headerX + 12, rackY = headerY + headerH + 14;
+constexpr int rackW = 2 * RackPanel::pad + RackPanel::maxSlots * RackPanel::cardWidth + (RackPanel::maxSlots - 1) * RackPanel::gap;
+constexpr int rackH = 2 * RackPanel::pad + RackPanel::cardHeight;
+constexpr int barY = rackY + rackH + 6, barH = 28;
+constexpr int chatX = rackX + rackW + 10, chatY = rackY, chatW = designWidth - headerX - 10 - chatX, chatH = rackH + 6 + barH;
+static_assert(barY + barH + 6 <= designHeight - margin, "the rack and its bar must fit the design height");
 }
 
 // ---------------------------------------------------------------------------
@@ -24,7 +28,7 @@ void PlugsalotEditor::Stage::paint(juce::Graphics& g)
 {
     vintage::drawWood(g, getLocalBounds());
 
-    // As in the design: the wood is only the case frame (20px top and bottom, 34px at the sides);
+    // As in the design: the wood is only the case frame;
     // everything inside sits on the dark enamel panel.
     const auto panel = juce::Rectangle<float>((float) headerX, (float) headerY,
                                               (float) (designWidth - 2 * headerX), (float) (designHeight - 2 * headerY));
@@ -41,13 +45,9 @@ void PlugsalotEditor::Stage::paint(juce::Graphics& g)
 void PlugsalotEditor::TapeLayer::paint(juce::Graphics& g)
 {
     // Masking-tape labels that sit across panel edges.
-    const auto chain = vintage::marker(13.0f);
-    const float cw = vintage::textWidth(chain, "YOUR CHAIN: SIGNAL FLOWS LEFT TO RIGHT") + 30.0f;
-    vintage::drawTape(g, { (float) rackX + 22.0f, (float) rackY - 10.0f, cw, 24.0f }, "YOUR CHAIN: SIGNAL FLOWS LEFT TO RIGHT", 13.0f, -1.0f);
-    const auto guide = vintage::marker(11.0f);
-    const float gw = vintage::textWidth(guide, "KNOB COLOUR GUIDE") + 22.0f;
-    vintage::drawTape(g, { (float) (rackX + rackW) - 6.0f - gw, (float) (rackY + rackH + 10 + barH) - 30.0f - 20.0f, gw, 20.0f },
-                      "KNOB COLOUR GUIDE", 11.0f, -2.0f);
+    const auto chain = vintage::marker(11.0f);
+    const float cw = vintage::textWidth(chain, "YOUR CHAIN: SIGNAL FLOWS LEFT TO RIGHT") + 24.0f;
+    vintage::drawTape(g, { (float) rackX + 14.0f, (float) rackY - 9.0f, cw, 19.0f }, "YOUR CHAIN: SIGNAL FLOWS LEFT TO RIGHT", 11.0f, -1.0f);
 }
 
 // ---------------------------------------------------------------------------
@@ -58,7 +58,7 @@ PlugsalotEditor::BottomBar::BottomBar(PlugsalotEditor& e) : owner(e)
 {
     for (auto* b : { &undo, &clear })
     {
-        b->getProperties().set("fontSize", 14.0f);
+        b->getProperties().set("fontSize", 12.5f);
         addAndMakeVisible(*b);
     }
     undo.onClick = [this] { owner.proc.undo(); };
@@ -67,11 +67,11 @@ PlugsalotEditor::BottomBar::BottomBar(PlugsalotEditor& e) : owner(e)
 
 void PlugsalotEditor::BottomBar::resized()
 {
-    auto r = getLocalBounds().withSizeKeepingCentre(getWidth(), 32);
-    undo.setBounds(r.removeFromLeft(66));
-    r.removeFromLeft(8);
-    clear.setBounds(r.removeFromLeft(70));
-    r.removeFromLeft(16);
+    auto r = getLocalBounds().withSizeKeepingCentre(getWidth(), 26);
+    undo.setBounds(r.removeFromLeft(54));
+    r.removeFromLeft(6);
+    clear.setBounds(r.removeFromLeft(54));
+    r.removeFromLeft(10);
     statusArea = r;
 }
 
@@ -80,16 +80,16 @@ void PlugsalotEditor::BottomBar::paint(juce::Graphics& g)
     const bool busy = owner.proc.isAiBusy() || owner.rack.busyText().isNotEmpty();
     const float cy = (float) getHeight() * 0.5f;
     const float lx = (float) statusArea.getX() + 5.0f;
-    vintage::drawLed(g, { lx, cy }, 10.0f, true, busy ? (owner.blinkOn ? vintage::col::ledBusy : vintage::col::ledBusy.withAlpha(0.2f)) : vintage::col::ledOn);
+    vintage::drawLed(g, { lx, cy }, 8.0f, true, busy ? (owner.blinkOn ? vintage::col::ledBusy : vintage::col::ledBusy.withAlpha(0.2f)) : vintage::col::ledOn);
     g.setColour(vintage::col::textMid);
-    g.setFont(vintage::body(13.0f));
+    g.setFont(vintage::body(12.0f));
     const auto text = owner.statusLine();
-    g.drawText(text, (int) lx + 14, 0, 380, getHeight(), juce::Justification::centredLeft);
+    g.drawText(text, (int) lx + 11, 0, 230, getHeight(), juce::Justification::centredLeft);
 
     // knob colour legend, right-aligned
     struct Item { const char* label; const char* colour; };
-    const Item items[] = { { "TONE", "blue" }, { "DYNAMICS", "red" }, { "LEVEL", "grey" }, { "TIME + SPACE", "cream" }, { "FILTER", "black" } };
-    const auto font = vintage::condensed(12.5f, false).withExtraKerningFactor(0.06f);
+    const Item items[] = { { "TONE", "blue" }, { "DYNAMICS", "red" }, { "LEVEL", "grey" }, { "SPACE", "cream" }, { "FILTER", "black" } };
+    const auto font = vintage::condensed(11.0f, false).withExtraKerningFactor(0.05f);
     float x = (float) getWidth();
     for (int i = 4; i >= 0; --i)
     {
@@ -98,14 +98,14 @@ void PlugsalotEditor::BottomBar::paint(juce::Graphics& g)
         g.setColour(vintage::col::textMid);
         g.setFont(font);
         g.drawText(items[i].label, juce::Rectangle<float>(x, 0.0f, tw + 2.0f, (float) getHeight()), juce::Justification::centredLeft);
-        x -= 17.0f;
+        x -= 13.0f;
         const auto kc = vintage::knobColour(items[i].colour);
-        const auto dot = juce::Rectangle<float>(12.0f, 12.0f).withCentre({ x + 6.0f, cy });
+        const auto dot = juce::Rectangle<float>(9.0f, 9.0f).withCentre({ x + 4.5f, cy });
         g.setColour(juce::Colour(0x99000000));
         g.fillEllipse(dot.translated(0.0f, 1.0f));
         g.setGradientFill(juce::ColourGradient(kc.hi, dot.getX() + 4.0f, dot.getY() + 3.6f, kc.cap, dot.getX() + 4.0f + 7.8f, dot.getY() + 3.6f, true));
         g.fillEllipse(dot);
-        x -= 14.0f;
+        x -= 9.0f;
     }
 }
 
@@ -143,20 +143,19 @@ PlugsalotEditor::PlugsalotEditor(PlugsalotProcessor& p)
     bottom.setBounds(rackX, barY, rackW, barH);
     chatPanel.setBounds(chatX, chatY, chatW, chatH);
 
-    constrainer.setFixedAspectRatio((double) designWidth / (double) designHeight);
-    constrainer.setSizeLimits(640, 400, 2560, 1600);
+    // Any shape is allowed: COSMIC tiles windows, and a host may size its window freely. resized()
+    // fits the rack into whatever it is given.
+    constrainer.setSizeLimits(designWidth / 2, designHeight / 2, designWidth * 3, designHeight * 3);
     setConstrainer(&constrainer);
     setResizable(true, true);
     {
-        // Reopen at the saved size when there is one, otherwise a size that fits the screen.
-        int w = proc.editorWidth > 0 ? proc.editorWidth : 1120;
-        const auto area = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay() != nullptr
-                              ? juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea
-                              : juce::Rectangle<int>(0, 0, 1920, 1080);
-        const double aspect = (double) designWidth / (double) designHeight;
-        const int maxW = juce::jmax(640, juce::jmin((int) ((area.getHeight() - 80) * aspect), area.getWidth() - 40));
-        w = juce::jlimit(640, juce::jmin(2560, maxW), w);
-        setSize(w, juce::roundToInt((double) w / aspect));
+        // Reopen at the size it was left at, but never larger than the screen.
+        double scale = proc.editorScale > 0.0f ? (double) proc.editorScale : 1.0;
+        if (auto* screen = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+            scale = juce::jmin(scale, (screen->userArea.getWidth() - 40) / (double) designWidth,
+                               (screen->userArea.getHeight() - 80) / (double) designHeight);
+        scale = juce::jlimit(0.5, 3.0, scale);
+        setSize(juce::roundToInt(designWidth * scale), juce::roundToInt(designHeight * scale));
     }
     bottom.undo.setEnabled(proc.canUndo());
     bottom.clear.setEnabled(! proc.getChain().isEmpty());
@@ -197,7 +196,7 @@ juce::String PlugsalotEditor::statusLine() const
         return "Choosing modules...";
     const int n = (int) proc.getChain().slots.size();
     return juce::String(n) + (n == 1 ? " module" : " modules") + "  |  " + juce::String(proc.chainCpuPoints())
-           + " CPU pts  |  latency " + juce::String(proc.getLatencySamples()) + " samples";
+           + " CPU pts  |  " + juce::String(juce::roundToInt(proc.latencyMs())) + " ms latency";
 }
 
 void PlugsalotEditor::showSettings()
@@ -286,17 +285,28 @@ void PlugsalotEditor::changeListenerCallback(juce::ChangeBroadcaster*)
 
 void PlugsalotEditor::resized()
 {
-    // Fit the whole stage inside whatever size the host gives us (some hosts ignore the aspect
-    // ratio), centred, so nothing is clipped. Using the width alone cut off the bottom of the UI.
+    // Fit the whole stage inside whatever size the host gives us, centred, so nothing is clipped.
     const float scale = juce::jmin((float) getWidth() / (float) designWidth, (float) getHeight() / (float) designHeight);
+    if (scale <= 0.0f)
+        return;
     const float dx = ((float) getWidth() - scale * (float) designWidth) * 0.5f;
     const float dy = ((float) getHeight() - scale * (float) designHeight) * 0.5f;
     stage.setTransform(juce::AffineTransform::scale(scale).translated(dx, dy));
-    if (getWidth() >= 640 && getHeight() >= 400)
-    {
-        proc.editorWidth = getWidth();
-        proc.editorHeight = getHeight();
-    }
+    proc.editorScale = scale;
+
+    // When a host enlarges the window, JUCE repaints before the X11 window has its new size, and the
+    // added area stays black. Draw everything once more when it has.
+    for (int ms : { 1, 150 })
+        juce::Timer::callAfterDelay(ms, [safe = juce::Component::SafePointer<PlugsalotEditor>(this)]
+        {
+            if (safe != nullptr)
+                safe->getTopLevelComponent()->repaint();
+        });
+}
+
+void PlugsalotEditor::paint(juce::Graphics& g)
+{
+    vintage::drawWood(g, getLocalBounds());   // shows beside the stage when the window has another shape
 }
 
 } // namespace plugsalot

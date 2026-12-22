@@ -59,7 +59,7 @@ private:
     juce::TextButton tabs[4] { juce::TextButton("Trending"), juce::TextButton("Latest"), juce::TextButton("My favourites"),
                                juce::TextButton("My downloads") };
     juce::ComboBox gearBox, modelBox;
-    juce::TextEditor search;
+    TextBox search;
     juce::ListBox list { "tones", this };
 
     std::vector<Tone3000::Tone> tones;

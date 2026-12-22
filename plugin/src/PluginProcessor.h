@@ -6,6 +6,7 @@
 #include "dsp/ChainEngine.h"
 #include "core/Tone3000.h"
 #include "dsp/InputAnalyser.h"
+#include "ui/Clipboard.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_audio_utils/juce_audio_utils.h>
 
@@ -50,8 +51,9 @@ public:
     // Returns true when the message was accepted and sent; false means nothing was sent
     // (no API key yet, or a reply is still pending) so the caller should keep the typed text.
     bool askAi(const juce::String& userText);
-    // Last editor size, saved with the project so the window reopens at the size you left it.
-    int editorWidth = 0, editorHeight = 0;
+    // How large the window was left (1 = its normal size, 0 = never opened), saved with the project.
+    float editorScale = 0.0f;
+    double latencyMs() const { return getSampleRate() > 0.0 ? 1000.0 * getLatencySamples() / getSampleRate() : 0.0; }
     bool isAiBusy() const { return ai.isBusy(); }
     void setManualParam(int slot, const juce::String& paramId, const juce::var& value);
     void setManualBypass(int slot, bool bypass);
@@ -110,6 +112,7 @@ private:
     std::atomic<float> outputPeak { 0.0f };
     int reportedLatency = -1;
     std::unique_ptr<juce::PropertiesFile> settingsFile;
+    juce::SharedResourcePointer<Clipboard> clipboard;   // keeps copied text available after the window closes
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PlugsalotProcessor)
 };

@@ -42,7 +42,7 @@ private:
     juce::Label heading, steps, keyLabel, modelLabel, modelNote, modelWarning, result, note, linkNote;
     juce::ComboBox provider, modelBox;
     juce::StringArray modelIds;        // parallel to modelBox items; "" = automatic
-    juce::TextEditor key, link;
+    TextBox key, link;
     juce::TextButton openStudio { "Open Google AI Studio" }, connectButton { "Connect" }, closeButton { "Close" };
     juce::ThreadPool pool { 1 };
     std::shared_ptr<std::atomic<bool>> alive = std::make_shared<std::atomic<bool>>(true);

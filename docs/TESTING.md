@@ -4,24 +4,24 @@ This build is about whether the idea works: you describe a sound, the AI builds 
 
 ## 1. Get the build
 
-GitHub builds every version automatically for Linux and Windows (macOS builds are paused for now):
+GitHub builds every version automatically for Linux:
 
 1. Open the repo on GitHub, go to **Actions**, and click the latest green **Build plugin** run.
-2. Under **Artifacts**, download `Plugsalot-linux`, or `Plugsalot-windows`.
+2. Under **Artifacts**, download `Plugsalot-linux`.
 
 ## 2. Install
 
-Each download contains the VST3 plugin, a standalone app, and on Linux an LV2 plugin.
+The download contains LV2 and VST3 plugins and a standalone app.
 
-| System | VST3 goes in | Other |
-| --- | --- | --- |
-| Linux (Pop!_OS) | `~/.vst3/` | LV2: `~/.lv2/`. Standalone: run `Plugsalot` directly (`chmod +x Plugsalot` first). |
-| Windows | `C:\Program Files\Common Files\VST3\` | Standalone: `Plugsalot.exe`. Windows may warn that it's from an unknown publisher; choose "More info", then "Run anyway". |
-| macOS | `~/Library/Audio/Plug-Ins/VST3/` | AU: `~/Library/Audio/Plug-Ins/Components/`. Not notarized yet: right-click the app and choose Open the first time. |
+| For | Do this |
+| --- | --- |
+| MusicBrew | Copy `Plugsalot.lv2` into `~/.lv2/`, then restart MusicBrew |
+| Other DAWs | Copy `Plugsalot.vst3` into `~/.vst3/` |
+| Standalone | `chmod +x Plugsalot`, then run it |
 
 Then rescan plugins in your DAW. The **standalone app** is the quickest test: pick your audio interface under Options > Audio settings and play or sing into it. The app starts with input muted (a yellow bar says so) to avoid feedback: put headphones on, click **Settings...** in that bar and untick the mute.
 
-To look around without an API key, start the standalone app with `PLUGSALOT_DEMO=1` set (Linux/macOS: `PLUGSALOT_DEMO=1 ./Plugsalot`); it opens with a sample vocal chain.
+To look around without an API key, start the standalone app with `PLUGSALOT_DEMO=1` set (`PLUGSALOT_DEMO=1 ./Plugsalot`); it opens with a sample vocal chain.
 
 ## 3. Turn on the AI
 

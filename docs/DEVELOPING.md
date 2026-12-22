@@ -28,7 +28,15 @@ cmake --build build --config Release
 build/plugin/PlugsalotTests_artefacts/Release/PlugsalotTests   # headless tests
 ```
 
-Linux needs: `libasound2-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxext-dev libfreetype-dev libfontconfig1-dev libcurl4-openssl-dev libgl1-mesa-dev`. GitHub Actions builds Linux and Windows on every push (macOS builds are paused) (`.github/workflows/build.yml`).
+Linux needs: `libasound2-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxext-dev libfreetype-dev libfontconfig1-dev libcurl4-openssl-dev libgl1-mesa-dev`. GitHub Actions builds every push (`.github/workflows/build.yml`). Linux is the only supported system.
+
+### Running inside a host
+
+The main host is MusicBrew on Pop!_OS COSMIC. It loads the LV2, opens the interface in a plain X11 window (through XWayland), and calls its idle function about 30 times a second on Qt's main thread. That shapes three things:
+
+- **Nothing in the interface may wait for the host.** Both run on one thread. Copy and paste therefore go through `src/ui/Clipboard.h` (its own thread and X connection), never `juce::SystemClipboard`, and every text box is a `TextBox`. JUCE's own clipboard froze MusicBrew for 10 seconds on each copy.
+- **Menus are drawn inside the editor** (`Theme.h`, `getParentComponentForMenuOptions`), not as separate windows.
+- **The window can be any shape**, because COSMIC tiles windows. `PluginEditor::resized()` fits the rack into it.
 
 JUCE 8 is used under the AGPLv3, which GPLv3 explicitly allows combining with (GPLv3 section 13).
 

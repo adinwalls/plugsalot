@@ -56,30 +56,21 @@ Plugsalot also includes a simple Clean Delay that I wrote for this project, and 
 
 ## Setting it up
 
-You need three things: the plugin installed, an AI key, and a few minutes. It takes about the same on every system.
+You need three things: the plugin installed, an AI key, and a few minutes.
 
 ### Step 1: Download Plugsalot
 
 1. Go to the [Releases page](https://github.com/adinwalls/plugsalot/releases) and open the newest release.
-2. Under **Assets**, download the zip for your system: `Linux` or `Windows`. macOS builds are paused for now.
-3. Unzip it. Inside is the VST3 plugin, a standalone app, and (Linux) an LV2 plugin.
+2. Under **Assets**, download the `Linux` zip.
+3. Unzip it. Inside are the LV2 and VST3 plugins and a standalone app.
 
 ### Step 2: Install it
 
-**Linux** (tested on Pop!_OS with Ardour)
-1. Copy the `Plugsalot.vst3` folder into `~/.vst3/` (create the folder if it isn't there). For LV2, copy `Plugsalot.lv2` into `~/.lv2/`.
-2. To use the standalone app, make it runnable (`chmod +x Plugsalot`) and start it.
-3. Open your DAW and rescan plugins.
+Plugsalot is built for **Linux**, on Pop!_OS with the COSMIC desktop.
 
-**Windows**
-1. Copy the `Plugsalot.vst3` folder into `C:\Program Files\Common Files\VST3\`.
-2. The standalone app is `Plugsalot.exe`. Windows may warn that it's from an unknown publisher (builds aren't signed yet): choose **More info**, then **Run anyway**.
-3. Open your DAW and rescan plugins.
-
-**macOS** (builds are paused for now; these steps are for when they return)
-1. Copy `Plugsalot.vst3` into `~/Library/Audio/Plug-Ins/VST3/`. For the AU version, copy `Plugsalot.component` into `~/Library/Audio/Plug-Ins/Components/`.
-2. Builds aren't notarized yet, so the first time, right-click the app (or plugin) and choose **Open**.
-3. Open your DAW and rescan plugins.
+1. For **MusicBrew**, copy the `Plugsalot.lv2` folder into `~/.lv2/` (create the folder if it isn't there). Restart MusicBrew, select a track, press **+ Plugin** and choose Plugsalot.
+2. For other DAWs, copy `Plugsalot.vst3` into `~/.vst3/` and rescan plugins.
+3. To use the standalone app, make it runnable (`chmod +x Plugsalot`) and start it.
 
 Not sure your DAW works with it? Try the **standalone app** first. Pick your audio interface under *Options > Audio settings*. It starts with the input muted to avoid feedback, so put headphones on, click **Settings...** in the yellow bar, and untick the mute.
 
@@ -108,9 +99,9 @@ Your key is saved in a settings file in your user folder (the system keychain is
 3. Press **Send** with the chat box empty, or describe the sound: *"warm, intimate, a little vintage"*.
 4. Tweak with the quick buttons (**Brighter**, **Less muddy**, **More space**) or by chat. **Undo** reverts any change.
 
-For guitar, set Source to Electric guitar and ask for "a crunchy rock rhythm tone". It is still being tested and may not work well on Windows and macOS yet.
+For guitar, set Source to Electric guitar and ask for "a crunchy rock rhythm tone". It is still being tested.
 
-Typing in a Linux DAW: if your DAW keeps the keyboard (Ardour does), click the chat box first, or use **Can't type? Open a typing window**.
+Typing in a DAW: if it keeps the keyboard (Ardour does), click the chat box first, or use **Can't type? Open a typing window**.
 
 More things to try, and what to look out for, are in [docs/TESTING.md](docs/TESTING.md). Developers: see [docs/DEVELOPING.md](docs/DEVELOPING.md).
 
@@ -119,12 +110,11 @@ More things to try, and what to look out for, are in [docs/TESTING.md](docs/TEST
 Plugsalot is an alpha, so there's plenty still to do:
 
 - The new corrective EQ (LSP Parametric EQ) has been measured but not listened to yet.
-- The guitar amps still need lots of listening with real guitar, especially output levels, and Windows/macOS testing.
+- The guitar amps still need lots of listening with real guitar, especially output levels.
 - Hosted AI for Patreon supporters, so you won't need your own key.
 - API keys stored in the system keychain.
 - Reverb on a send (it's an insert for now), and latency-matched bypass.
 - Factory presets for TapeMachine 2 and Multi-Comp, and Multi-Comp's multiband mode.
-- Signed builds, so Windows and macOS stop warning you on first launch.
 - The interface is a first pass: the real design is still to come.
 - Amp captures from TONE3000 (put on hold).
 

@@ -1,7 +1,7 @@
 // Plugsalot - GPL-3.0-or-later
 // The vintage-rack look: fonts, colours and the painting helpers the UI shares
 // (wood case, enamel panels, masking tape, screws, knobs, lamps, VU meter).
-// Everything is laid out in a 1280 x 800 "design space" and scaled by the editor.
+// Everything is laid out in a 1000 x 580 "design space" and scaled by the editor.
 #pragma once
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -9,7 +9,7 @@
 namespace plugsalot::vintage
 {
 
-constexpr int designWidth = 1280, designHeight = 800;
+constexpr int designWidth = 1000, designHeight = 580;
 
 // ---- fonts (embedded; Barlow + Barlow Condensed are OFL, Permanent Marker is Apache-2.0) ----
 juce::Font condensed(float height, bool bold = true);   // Barlow Condensed SemiBold / Bold
