@@ -213,11 +213,7 @@ static void testFileModules(const Catalogue& cat, const juce::File& vendorModels
     tmp.deleteRecursively();
     tmp.createDirectory();
     juce::File(tmp).getChildFile("lib").createDirectory();
-#if JUCE_WINDOWS
-    _putenv_s("PLUGSALOT_LIBRARY", tmp.getChildFile("lib").getFullPathName().toRawUTF8());
-#else
     setenv("PLUGSALOT_LIBRARY", tmp.getChildFile("lib").getFullPathName().toRawUTF8(), 1);
-#endif
     const auto a2 = Library::import("nam", vendorModels.getChildFile("A2.nam"));
     const auto a1 = Library::import("nam", vendorModels.getChildFile("wavenet_a1_standard.nam"));
     const auto ir = Library::import("ir", writeTestIr(tmp));
@@ -734,13 +730,8 @@ static void testTone3000(const Catalogue& cat)
     auto tmp = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("plugsalot-t3k-lib");
     tmp.deleteRecursively();
     tmp.createDirectory();
-#if JUCE_WINDOWS
-    _putenv_s("PLUGSALOT_LIBRARY", tmp.getFullPathName().toRawUTF8());
-    _putenv_s("PLUGSALOT_TONE3000_CLIENT_ID", "pk_test");
-#else
     setenv("PLUGSALOT_LIBRARY", tmp.getFullPathName().toRawUTF8(), 1);
     setenv("PLUGSALOT_TONE3000_CLIENT_ID", "pk_test", 1);
-#endif
     check(Tone3000::configured(), "client id is picked up");
 
     Tone3000 t3k;

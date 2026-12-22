@@ -2,14 +2,14 @@
 // Makes text boxes typeable inside hosts that keep the system keyboard focus.
 //
 // JUCE only gives a text box the keyboard if the plugin's own window holds the
-// operating system's input focus. Hosts that embed plugin windows (Ardour on
-// Linux, for one) keep that focus on their own window and forward keystrokes
-// to the plugin instead. Those keystrokes then reach JUCE with no focused
-// component and are dropped. This helper remembers the text box the user last
-// clicked and hands such keystrokes to it.
+// system's input focus, but hosts keep that focus on the window around it. So a click in
+// any text box asks the system for the keyboard. If the host still keeps it and forwards
+// keystrokes instead (Ardour), they reach JUCE with no focused component and would be
+// dropped; they are handed to the text box that was last clicked.
 #pragma once
 
-#include <juce_gui_basics/juce_gui_basics.h>
+#include "LinuxFocus.h"
+#include "TextBox.h"
 
 namespace plugsalot
 {
@@ -17,7 +17,8 @@ namespace plugsalot
 class KeyboardFallback final : private juce::MouseListener, private juce::KeyListener
 {
 public:
-    explicit KeyboardFallback(juce::Component& editorRoot) : root(editorRoot)
+    // `insideHost`: false in the standalone app, which has a window of its own and needs no help.
+    KeyboardFallback(juce::Component& editorRoot, bool insideHost) : root(editorRoot), takeFocus(insideHost)
     {
         root.addMouseListener(this, true);
         root.addKeyListener(this);
@@ -43,8 +44,6 @@ public:
             top->addKeyListener(this);
     }
 
-    juce::TextEditor* currentTarget() const { return target.getComponent(); }
-
 private:
     void detachFromTopLevel()
     {
@@ -57,107 +56,39 @@ private:
     void mouseDown(const juce::MouseEvent& e) override
     {
         attachToTopLevel();
-        // A click in a text box (or on its scroll area) makes it the target; a
-        // click anywhere else clears it so keys go back to the host.
-        auto* c = e.eventComponent;
-        juce::TextEditor* editor = nullptr;
-        while (c != nullptr && c != &root && editor == nullptr)
-        {
-            editor = dynamic_cast<juce::TextEditor*>(c);
-            c = c->getParentComponent();
-        }
-        setTarget(editor != nullptr && ! editor->isReadOnly() ? editor : nullptr);
-    }
-
-    void setTarget(juce::TextEditor* editor)
-    {
-        if (auto* old = target.getComponent())
-            old->repaint();
-        target = editor;
-        if (editor != nullptr)
-            editor->repaint();
-    }
-
-    enum class Clip { none, copy, cut, paste };
-
-    // Ctrl/Cmd+C, X, V (plus Ctrl+Insert, Shift+Delete, Shift+Insert). Some hosts (and
-    // some keyboard layouts) deliver the key as the raw control character (0x03, 0x18,
-    // 0x16) or with odd modifier flags, so JUCE's own shortcut match misses it and the
-    // clipboard shortcut silently does nothing.
-    static Clip clipboardAction(const juce::KeyPress& key)
-    {
-        const auto mods = key.getModifiers();
-        const int code = key.getKeyCode();
-        const auto ch = key.getTextCharacter();
-        if (mods.isShiftDown() && ! mods.isCtrlDown() && ! mods.isAltDown())
-        {
-            if (code == juce::KeyPress::insertKey) return Clip::paste;
-            if (code == juce::KeyPress::deleteKey) return Clip::cut;
-        }
-        if (mods.isCtrlDown() && ! mods.isShiftDown() && ! mods.isAltDown() && code == juce::KeyPress::insertKey)
-            return Clip::copy;
-        if (mods.isAltDown())
-            return Clip::none;
-        const bool primary = mods.isCtrlDown() || mods.isCommandDown();
-        if (primary && (code == 'V' || code == 'v')) return Clip::paste;
-        if (primary && (code == 'C' || code == 'c')) return Clip::copy;
-        if (primary && (code == 'X' || code == 'x')) return Clip::cut;
-        if (ch == (juce::juce_wchar) 0x16) return Clip::paste;
-        if (ch == (juce::juce_wchar) 0x03) return Clip::copy;
-        if (ch == (juce::juce_wchar) 0x18) return Clip::cut;
-        return Clip::none;
+        // A click in a text box (or on its scroll area) makes it the target; a click anywhere
+        // else clears it so keys go back to the host. Read-only text counts, so it can be copied.
+        TextBox* box = nullptr;
+        for (auto* c = e.eventComponent; c != nullptr && c != &root && box == nullptr; c = c->getParentComponent())
+            box = dynamic_cast<TextBox*>(c);
+        target = box;
+        if (box == nullptr || ! takeFocus || e.mods.isPopupMenu() || ! takeSystemKeyboardFocus(*box))
+            return;
+        // Focus the box once the system has answered.
+        for (int ms : { 30, 120, 300 })
+            juce::Timer::callAfterDelay(ms, [this, safeRoot = juce::Component::SafePointer<juce::Component>(&root), box = target]
+            {
+                if (safeRoot != nullptr && box != nullptr && box == target && ! box->hasKeyboardFocus(false))
+                    box->grabKeyboardFocus();
+            });
     }
 
     bool keyPressed(const juce::KeyPress& key, juce::Component*) override
     {
-        if (auto action = clipboardAction(key); action != Clip::none)
-        {
-            // Act on the focused text box if it is ours, else the last one clicked.
-            juce::TextEditor* t = nullptr;
-            if (auto* f = juce::Component::getCurrentlyFocusedComponent())
-                if (root.isParentOf(f))
-                    t = dynamic_cast<juce::TextEditor*>(f);
-            if (t == nullptr)
-                t = target.getComponent();
-            if (t != nullptr && t->isShowing() && t->isEnabled())
-            {
-                if (action == Clip::copy)
-                {
-                    t->copy();
-                    return true;
-                }
-                if (! t->isReadOnly())
-                {
-                    if (action == Clip::cut)
-                        t->cut();
-                    else
-                    {
-                        auto text = juce::SystemClipboard::getTextFromClipboard();
-                        if (! t->isMultiLine())
-                            text = text.removeCharacters("\r\n");
-                        if (text.isNotEmpty())
-                            t->insertTextAtCaret(text);
-                    }
-                    return true;
-                }
-            }
-        }
-
         auto* t = target.getComponent();
         if (t == nullptr || ! t->isShowing() || ! t->isEnabled())
             return false;
         // Only step in when JUCE found no focused component of ours for the key.
         auto* focused = juce::Component::getCurrentlyFocusedComponent();
-        if (focused == t)
-            return false;
         if (focused != nullptr && root.isParentOf(focused))
             return false;
         return t->keyPressed(key);
     }
 
     juce::Component& root;
+    const bool takeFocus;
     juce::Component::SafePointer<juce::Component> topLevel;
-    juce::Component::SafePointer<juce::TextEditor> target;
+    juce::Component::SafePointer<TextBox> target;
 };
 
 } // namespace plugsalot

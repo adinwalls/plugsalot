@@ -95,7 +95,8 @@ SettingsDialog::SettingsDialog(PlugsalotProcessor& p) : proc(p)
 
     note.setFont(juce::FontOptions(11.5f));
     note.setColour(juce::Label::textColourId, theme::muted);
-    note.setJustificationType(juce::Justification::topLeft);
+    note.setJustificationType(juce::Justification::centredLeft);
+    note.setMinimumHorizontalScale(1.0f);
     addAndMakeVisible(note);
 
     provider.setSelectedId(proc.loadProviderSettings().provider == ProviderSettings::Provider::Claude ? 2 : 1,
@@ -120,7 +121,6 @@ SettingsDialog::~SettingsDialog()
 
 bool SettingsDialog::openInBrowser(const juce::String& url)
 {
-#if JUCE_LINUX || JUCE_BSD
     // DAWs such as Ardour run plugins with their own bundled libraries
     // (LD_LIBRARY_PATH), which can make xdg-open and the browser fail silently.
     // Launch with those variables cleared, and check that the opener succeeded.
@@ -135,14 +135,11 @@ bool SettingsDialog::openInBrowser(const juce::String& url)
         return true; // still running: some openers stay in the foreground while the browser starts
     }
     return juce::URL(url).launchInDefaultBrowser();
-#else
-    return juce::URL(url).launchInDefaultBrowser();
-#endif
 }
 
 void SettingsDialog::openStudioPage()
 {
-    juce::SystemClipboard::copyTextToClipboard(studioUrl);
+    juce::SharedResourcePointer<Clipboard>()->copy(studioUrl);
     linkNote.setText("Opening your browser... The link is also copied, so you can paste it into a browser yourself.",
                      juce::dontSendNotification);
     auto isAlive = alive;
@@ -322,7 +319,7 @@ void SettingsDialog::connect()
 
 juce::Rectangle<int> SettingsDialog::card() const
 {
-    return getLocalBounds().withSizeKeepingCentre(juce::jmin(680, getWidth() - 40), juce::jmin(640, getHeight() - 30));
+    return getLocalBounds().withSizeKeepingCentre(juce::jmin(780, getWidth() - 40), juce::jmin(530, getHeight() - 30));
 }
 
 void SettingsDialog::paint(juce::Graphics& g)
@@ -362,10 +359,11 @@ void SettingsDialog::resized()
     modelNote.setBounds(r.removeFromTop(34).withTrimmedTop(3));
     modelWarning.setBounds(r.removeFromTop(34).withTrimmedTop(2));
     r.removeFromTop(2);
-    result.setBounds(r.removeFromTop(54));
-    auto bottom = r.removeFromBottom(30);
-    closeButton.setBounds(bottom.removeFromRight(90));
-    note.setBounds(r);
+    result.setBounds(r.removeFromTop(46));
+    auto bottom = r.removeFromBottom(44);
+    closeButton.setBounds(bottom.removeFromRight(90).withSizeKeepingCentre(90, 28));
+    bottom.removeFromRight(10);
+    note.setBounds(bottom);
 }
 
 } // namespace plugsalot

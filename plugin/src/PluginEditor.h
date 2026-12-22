@@ -15,14 +15,14 @@
 namespace plugsalot
 {
 
-// The window is laid out once in a 1280 x 800 "design space" (the vintage rack) and the
+// The window is laid out once in a 1000 x 580 "design space" (the vintage rack) and the
 // whole thing is scaled to the window size, so it looks the same at any size.
 class PlugsalotEditor final : public juce::AudioProcessorEditor, private juce::ChangeListener, private juce::Timer
 {
 public:
     explicit PlugsalotEditor(PlugsalotProcessor&);
     ~PlugsalotEditor() override;
-    void paint(juce::Graphics&) override {}
+    void paint(juce::Graphics&) override;
     void resized() override;
     void parentHierarchyChanged() override { keyboardFallback.attachToTopLevel(); }
 
@@ -77,7 +77,7 @@ private:
     juce::String aiStatus;
     bool blinkOn = true;
     int blinkTicks = 0;
-    KeyboardFallback keyboardFallback { *this };   // declared last: listens to the components above
+    KeyboardFallback keyboardFallback { *this, proc.wrapperType != juce::AudioProcessor::wrapperType_Standalone };   // declared last: listens to the components above
 };
 
 } // namespace plugsalot

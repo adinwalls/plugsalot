@@ -145,7 +145,7 @@ void Tone3000Dialog::signIn()
         const auto url = dc.verificationUriComplete.isNotEmpty() ? dc.verificationUriComplete : dc.verificationUri;
         if (! SettingsDialog::openInBrowser(url))
         {
-            juce::SystemClipboard::copyTextToClipboard(url);
+            juce::SharedResourcePointer<Clipboard>()->copy(url);
             onMessageThread([](Tone3000Dialog& d) { d.status("Couldn't open your browser. The sign-in link is copied: paste it into a browser.", true); });
         }
         auto w = api->waitForApproval(dc, cancelSignIn);

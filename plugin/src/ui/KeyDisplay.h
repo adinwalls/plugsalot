@@ -13,7 +13,7 @@ namespace plugsalot
 class KeyDisplay final : public juce::Component, public juce::SettableTooltipClient, private juce::Timer
 {
 public:
-    static constexpr int height = 44;
+    static constexpr int height = 40;
 
     explicit KeyDisplay(PlugsalotProcessor& p) : proc(p)
     {
@@ -40,12 +40,12 @@ public:
         vintage::drawBezel(g, r, 4.0f);
 
         // readout
-        const auto lcd = juce::Rectangle<float>(r.getX() + 4.0f, r.getY() + 4.0f, r.getWidth() - 8.0f, 20.0f);
+        const auto lcd = juce::Rectangle<float>(r.getX() + 4.0f, r.getY() + 4.0f, r.getWidth() - 8.0f, 17.0f);
         g.setColour(juce::Colour(0xff0a0805));
         g.fillRoundedRectangle(lcd, 2.5f);
         const bool known = shown.keyIndex >= 0;
         const juce::Colour amber(0xffffb347);
-        g.setFont(vintage::condensed(17.0f).withExtraKerningFactor(0.12f));
+        g.setFont(vintage::condensed(15.0f).withExtraKerningFactor(0.12f));
         if (known)
         {
             g.setColour(amber.withAlpha(0.25f));            // soft glow behind the characters
@@ -54,15 +54,12 @@ public:
         g.setColour(known ? amber : amber.withAlpha(0.28f));
         g.drawText(readout(shown.keyIndex), lcd, juce::Justification::centred);
 
-        // confidence LED + label
-        const float cy = r.getBottom() - 11.0f;
+        // confidence LED
+        const float cy = r.getBottom() - 9.5f;
         const float conf = shown.keyIndex < 0 ? 0.0f : shown.keyConfidence;
         const bool lit = shown.keyIndex >= 0;
         const auto ledColour = conf >= 0.7f ? vintage::col::ledOn : conf >= 0.35f ? juce::Colour(0xffd3dc5c) : vintage::col::ledBusy;
         vintage::drawLed(g, { r.getX() + 11.0f, cy }, 8.0f, lit, ledColour);
-        g.setColour(vintage::col::textLow);
-        g.setFont(vintage::condensed(9.0f, false).withExtraKerningFactor(0.12f));
-        g.drawText("SURE", juce::Rectangle<float>(r.getX() + 18.0f, cy - 6.0f, 26.0f, 12.0f), juce::Justification::centredLeft);
 
         // lock button
         const auto b = lockBounds();
@@ -101,7 +98,7 @@ public:
 private:
     juce::Rectangle<float> lockBounds() const
     {
-        return { (float) getWidth() - 4.0f - 38.0f, (float) getHeight() - 4.0f - 15.0f, 38.0f, 15.0f };
+        return { (float) getWidth() - 4.0f - 40.0f, (float) getHeight() - 3.0f - 13.0f, 40.0f, 13.0f };
     }
 
     void poll()

@@ -364,11 +364,8 @@ void PlugsalotProcessor::getStateInformation(juce::MemoryBlock& dest)
         msgs.add(juce::var(m));
     }
     o->setProperty("chat", msgs);
-    if (editorWidth > 0 && editorHeight > 0)
-    {
-        o->setProperty("editor_w", editorWidth);
-        o->setProperty("editor_h", editorHeight);
-    }
+    if (editorScale > 0.0f)
+        o->setProperty("editor_scale", editorScale);
     const auto json = juce::JSON::toString(juce::var(o), true);
     dest.replaceAll(json.toRawUTF8(), json.getNumBytesAsUTF8());
 }
@@ -379,8 +376,7 @@ void PlugsalotProcessor::setStateInformation(const void* data, int size)
     if (! v.hasProperty("plugsalot_state"))
         return;
     ctx = SessionContext::fromVar(v.getProperty("context", {}));
-    editorWidth = (int) v.getProperty("editor_w", 0);
-    editorHeight = (int) v.getProperty("editor_h", 0);
+    editorScale = (float) v.getProperty("editor_scale", 0.0);
     chat.clear();
     if (auto* msgs = v.getProperty("chat", {}).getArray())
         for (auto& m : *msgs)

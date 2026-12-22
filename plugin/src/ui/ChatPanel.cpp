@@ -1,6 +1,5 @@
 // Plugsalot - GPL-3.0-or-later
 #include "ChatPanel.h"
-#include "LinuxFocus.h"
 
 namespace plugsalot
 {
@@ -59,7 +58,7 @@ struct TypingWindow::Content final : public juce::Component
 
     std::function<void(const juce::String&)> onSend;
     juce::Label label;
-    juce::TextEditor editor;
+    TextBox editor;
     juce::TextButton sendButton { "Send" };
 };
 
@@ -120,7 +119,7 @@ ChatPanel::ChatPanel(PlugsalotProcessor& p) : proc(p)
     input.setReturnKeyStartsNewLine(false);
     input.setScrollbarsShown(true);
     input.setTextToShowWhenEmpty(placeholder, theme::muted);
-    input.setFont(vintage::body(14.5f));
+    input.setFont(vintage::body(13.5f));
     input.setIndents(8, 8);
     input.setBorder(juce::BorderSize<int>(1));
     input.setColour(juce::TextEditor::backgroundColourId, vintage::col::inputBack);
@@ -142,27 +141,23 @@ ChatPanel::ChatPanel(PlugsalotProcessor& p) : proc(p)
     // The typing-window fallback is for hosts that keep the keyboard; the
     // standalone app always receives keys, so it doesn't need it.
     typingWindowButton.getProperties().set("ghost", true);
-    typingWindowButton.getProperties().set("fontSize", 13.0f);
+    typingWindowButton.getProperties().set("fontSize", 11.5f);
     typingWindowButton.setTooltip("Some DAWs (for example Ardour) keep the keyboard for their own shortcuts. "
                                   "In Ardour you can also click the keyboard button at the top right of the plugin window.");
     typingWindowButton.onClick = [this] { openTypingWindow(); };
     addAndMakeVisible(typingWindowButton);
-   #if JUCE_LINUX || JUCE_BSD
-    takeFocusFromHost = proc.wrapperType != juce::AudioProcessor::wrapperType_Standalone;
-   #endif
     // Hidden in the standalone app, which always gets typing.
     typingWindowButton.setVisible(proc.wrapperType != juce::AudioProcessor::wrapperType_Standalone);
-    input.addMouseListener(this, true);
 
     for (auto label : { "Set up a chain", "Brighter", "Warmer", "Less muddy", "More punch", "More space", "Explain the chain" })
     {
         auto* b = quick.add(new juce::TextButton(label));
         b->getProperties().set("cap", true);
-        b->getProperties().set("fontSize", 14.0f);
+        b->getProperties().set("fontSize", 12.5f);
         b->onClick = [this, b]
         {
             const auto t = b->getButtonText();
-            send(t == "Set up a chain" ? juce::String() : t);
+            send(t == "Set up a chain" ? juce::String() : t, false);
         };
         addAndMakeVisible(b);
     }
@@ -208,24 +203,7 @@ void ChatPanel::openTypingWindow()
         input.getScreenBounds());
 }
 
-void ChatPanel::mouseDown(const juce::MouseEvent& e)
-{
-    if (! takeFocusFromHost || ! (e.eventComponent == &input || input.isParentOf(e.eventComponent)))
-        return;
-    // Ask the system for the keyboard, then focus the box once the request has landed.
-    if (takeSystemKeyboardFocus(input))
-    {
-        juce::Component::SafePointer<juce::TextEditor> box(&input);
-        for (int ms : { 30, 120, 300 })
-            juce::Timer::callAfterDelay(ms, [box]
-            {
-                if (box != nullptr && ! box->hasKeyboardFocus(false))
-                    box->grabKeyboardFocus();
-            });
-    }
-}
-
-bool ChatPanel::send(const juce::String& text)
+bool ChatPanel::send(const juce::String& text, bool typed)
 {
     if (proc.isAiBusy())
     {
@@ -236,7 +214,11 @@ bool ChatPanel::send(const juce::String& text)
     // Only clear the box when the message really went out (no API key => keep the text).
     if (! proc.askAi(text))
         return false;
-    input.clear();
+    if (typed)   // a quick button leaves a half-written message alone
+    {
+        lastSent = text;
+        input.clear();
+    }
     refresh();
     return true;
 }
@@ -255,21 +237,29 @@ void ChatPanel::timerCallback()
 
 void ChatPanel::refresh()
 {
-    history.clear();
-    for (auto& m : proc.getChat())
+    // Called for every change to the chain too; the text is only rebuilt when the chat itself
+    // changed, so a selection being copied survives.
+    const auto& chat = proc.getChat();
+    juce::String now;
+    for (auto& m : chat)
+        now << (int) m.from << m.text << "\n";
+    if (now != shownChat)
     {
-        const bool isUser = m.from == ChatMessage::From::User, isNote = m.from == ChatMessage::From::System;
-        const juce::Colour who = isUser ? vintage::col::you : isNote ? vintage::col::note : vintage::col::plugsalot;
-        history.setFont(vintage::condensed(11.5f).withExtraKerningFactor(0.12f));
-        history.setColour(juce::TextEditor::textColourId, who);
-        history.insertTextAtCaret(juce::String(isUser ? "YOU" : isNote ? "NOTE" : "PLUGSALOT") + "\n");
-        history.setFont(vintage::body(14.0f));
-        history.setColour(juce::TextEditor::textColourId, isNote ? vintage::col::note : vintage::col::textHi);
-        history.insertTextAtCaret(m.text + "\n\n");
+        shownChat = now;
+        showChat();
     }
-    history.moveCaretToEnd();
 
     const bool isBusy = proc.isAiBusy();
+    if (! isBusy && lastSent.isNotEmpty())
+    {
+        // The message failed (AI busy, no connection...): put it back so it can be sent again.
+        if (! chat.empty() && chat.back().from == ChatMessage::From::System && input.isEmpty())
+        {
+            input.setText(lastSent, false);
+            input.moveCaretToEnd();
+        }
+        lastSent.clear();
+    }
     sendButton.setEnabled(! isBusy);
     for (auto* b : quick)
         b->setEnabled(! isBusy);
@@ -279,20 +269,37 @@ void ChatPanel::refresh()
         busy.setText({}, juce::dontSendNotification);
 }
 
+void ChatPanel::showChat()
+{
+    history.clear();
+    for (auto& m : proc.getChat())
+    {
+        const bool isUser = m.from == ChatMessage::From::User, isNote = m.from == ChatMessage::From::System;
+        const juce::Colour who = isUser ? vintage::col::you : isNote ? vintage::col::note : vintage::col::plugsalot;
+        history.setFont(vintage::condensed(11.5f).withExtraKerningFactor(0.12f));
+        history.setColour(juce::TextEditor::textColourId, who);
+        history.insertTextAtCaret(juce::String(isUser ? "YOU" : isNote ? "NOTE" : "PLUGSALOT") + "\n");
+        history.setFont(vintage::body(13.0f));
+        history.setColour(juce::TextEditor::textColourId, isNote ? vintage::col::note : vintage::col::textHi);
+        history.insertTextAtCaret(m.text + "\n\n");
+    }
+    history.moveCaretToEnd();
+}
+
 void ChatPanel::LampButton::paintButton(juce::Graphics& g, bool over, bool down)
 {
     // "SEND" plate, then the bezel with the lamp in it.
     const float w = (float) getWidth();
-    juce::Rectangle<float> plate((w - 56.0f) * 0.5f, 0.0f, 56.0f, 17.0f);
+    juce::Rectangle<float> plate((w - 46.0f) * 0.5f, 0.0f, 46.0f, 15.0f);
     g.setGradientFill(juce::ColourGradient(juce::Colour(0xff2a2a2a), 0.0f, plate.getY(), juce::Colour(0xff121212), 0.0f, plate.getBottom(), false));
     g.fillRoundedRectangle(plate, 1.0f);
     g.setColour(juce::Colour(0x1fffffff));
     g.drawLine(plate.getX(), plate.getY() + 0.5f, plate.getRight(), plate.getY() + 0.5f);
     g.setColour(juce::Colour(0xfff1ece2));
-    g.setFont(vintage::condensed(12.0f, false).withExtraKerningFactor(0.16f));
+    g.setFont(vintage::condensed(11.0f, false).withExtraKerningFactor(0.16f));
     g.drawText("SEND", plate, juce::Justification::centred);
 
-    const auto bezel = juce::Rectangle<float>(76.0f, 76.0f).withCentre({ w * 0.5f, 22.0f + 38.0f });
+    const auto bezel = juce::Rectangle<float>(56.0f, 56.0f).withCentre({ w * 0.5f, 18.0f + 28.0f });
     vintage::drawBezel(g, bezel, 10.0f);
     const bool on = isEnabled();
     if (! on)
@@ -310,8 +317,8 @@ void ChatPanel::paint(juce::Graphics& g)
     g.setColour(juce::Colour(0xff131820));
     g.drawRoundedRectangle(r.reduced(0.5f), 4.0f, 1.0f);
     g.setColour(vintage::col::textHi);
-    g.setFont(vintage::condensed(15.0f).withExtraKerningFactor(0.14f));
-    g.drawText("ASSISTANT", 12, 12, 200, 20, juce::Justification::centredLeft);
+    g.setFont(vintage::condensed(13.5f).withExtraKerningFactor(0.14f));
+    g.drawText("ASSISTANT", 10, 7, 200, 18, juce::Justification::centredLeft);
     // shadow at the top of the transcript, like a recessed window
     auto t = history.getBounds().toFloat();
     g.setGradientFill(juce::ColourGradient(juce::Colour(0x99000000), 0.0f, t.getY(), juce::Colours::transparentBlack, 0.0f, t.getY() + 8.0f, false));
@@ -320,51 +327,40 @@ void ChatPanel::paint(juce::Graphics& g)
 
 void ChatPanel::paintOverChildren(juce::Graphics& g)
 {
-    vintage::drawTape(g, tweakTape, "SMALL TWEAKS, NO REBUILD", 11.0f, -2.0f);
-    vintage::drawTape(g, talkTape, "Talk to Plugsalot", 14.0f, -1.5f);
+    vintage::drawTape(g, tweakTape, "SMALL TWEAKS, NO REBUILD", 9.5f, -2.0f);
+    vintage::drawTape(g, talkTape, "Talk to Plugsalot", 12.0f, -1.5f);
 }
 
 void ChatPanel::resized()
 {
-    auto r = getLocalBounds().reduced(12);
-    auto head = r.removeFromTop(20);
-    busy.setBounds(head.removeFromRight(200));
-    r.removeFromTop(10);
+    auto r = getLocalBounds().reduced(10, 7);
+    busy.setBounds(r.removeFromTop(18).removeFromRight(180));
+    r.removeFromTop(5);
 
     // bottom up: typing-window helper, input row, tape label, quick buttons, then the transcript
     if (typingWindowButton.isVisible())
-    {
-        auto row = r.removeFromBottom(22);
-        typingWindowButton.setBounds(row.removeFromLeft(240));
-        r.removeFromBottom(4);
-    }
-    auto inputRow = r.removeFromBottom(98 + 0);
-    auto lampCol = inputRow.removeFromRight(78);
-    sendButton.setBounds(lampCol.withHeight(22 + 76 + 4));
-    inputRow.removeFromRight(8);
+        typingWindowButton.setBounds(r.removeFromBottom(16).removeFromLeft(200));
+    r.removeFromBottom(3);
+    auto inputRow = r.removeFromBottom(78);
+    sendButton.setBounds(inputRow.removeFromRight(60));
+    inputRow.removeFromRight(6);
     input.setBounds(inputRow);
-    r.removeFromBottom(8);
 
-    const auto talkFont = vintage::marker(14.0f);
-    const float tw = vintage::textWidth(talkFont, "Talk to Plugsalot") + 26.0f;
-    talkTape = juce::Rectangle<float>((float) r.getX(), (float) r.getBottom() - 25.0f, tw, 25.0f);
-    r.removeFromBottom(25 + 10);
+    const float tw = vintage::textWidth(vintage::marker(12.0f), "Talk to Plugsalot") + 22.0f;
+    auto tapeRow = r.removeFromBottom(26);
+    talkTape = tapeRow.withTrimmedTop(2).withTrimmedBottom(4).toFloat().withWidth(tw);
 
     juce::FlexBox fb;
     fb.flexWrap = juce::FlexBox::Wrap::wrap;
     fb.justifyContent = juce::FlexBox::JustifyContent::flexStart;
     fb.alignContent = juce::FlexBox::AlignContent::flexStart;
-    const auto qFont = vintage::condensed(14.0f, false);
+    const auto qFont = vintage::condensed(12.5f, false);
     for (auto* b : quick)
-        fb.items.add(juce::FlexItem(*b).withWidth(vintage::textWidth(qFont, b->getButtonText()) + 22.0f).withHeight(30).withMargin({ 0, 6, 6, 0 }));
-    const int rows = 2;
-    auto quickArea = r.removeFromBottom(rows * 36 - 6);
-    fb.performLayout(quickArea);
-    r.removeFromBottom(10 - 6 + 0);
-    r.removeFromBottom(16);   // room for the tape label so it sits below the transcript instead of over it
+        fb.items.add(juce::FlexItem(*b).withWidth(vintage::textWidth(qFont, b->getButtonText()) + 18.0f).withHeight(25).withMargin({ 0, 4, 4, 0 }));
+    fb.performLayout(r.removeFromBottom(2 * 29));
+    r.removeFromBottom(18);   // the tape label sits below the transcript instead of over it
     history.setBounds(r);
-
-    tweakTape = juce::Rectangle<float>(5.0f, (float) r.getBottom() - 2.0f, 190.0f, 22.0f);
+    tweakTape = juce::Rectangle<float>(5.0f, (float) r.getBottom() - 1.0f, 160.0f, 18.0f);
 }
 
 } // namespace plugsalot

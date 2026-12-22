@@ -42,22 +42,21 @@ private:
         void paintButton(juce::Graphics&, bool over, bool down) override;
     };
 
-    bool send(const juce::String& text);
+    bool send(const juce::String& text, bool typed = true);   // typed: false for the quick buttons
     void openTypingWindow();
-    void mouseDown(const juce::MouseEvent&) override;
+    void showChat();
     void timerCallback() override;
 
     PlugsalotProcessor& proc;
-    juce::TextEditor history, input;
+    TextBox history, input;
+    juce::String lastSent;    // the message being answered, given back if it fails
+    juce::String shownChat;   // what the transcript was last built from
     LampButton sendButton;
     juce::TextButton typingWindowButton { "Can't type? Open a typing window" };
     juce::OwnedArray<juce::TextButton> quick;
     juce::Label busy;
     juce::Rectangle<float> talkTape, tweakTape;
     std::unique_ptr<TypingWindow> typingWindow;
-    // Linux plugin hosts (Ardour, for one) keep the keyboard on their own window;
-    // there a click on the chat box asks the system for the keyboard directly.
-    bool takeFocusFromHost = false;
     int dots = 0;
 };
 

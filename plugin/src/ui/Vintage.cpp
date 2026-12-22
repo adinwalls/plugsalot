@@ -290,8 +290,8 @@ void drawLamp(juce::Graphics& g, juce::Rectangle<float> r, bool over, bool down)
 void drawVu(juce::Graphics& g, juce::Rectangle<float> box, float needle01)
 {
     juce::Graphics::ScopedSaveState save(g);
-    g.addTransform(juce::AffineTransform::translation(box.getX(), box.getY()));
-    const juce::Rectangle<float> r(0, 0, 150, 62);
+    g.addTransform(juce::AffineTransform::scale(box.getWidth() / 150.0f, box.getHeight() / 62.0f).translated(box.getX(), box.getY()));
+    const juce::Rectangle<float> r(0, 0, 150, 62);   // the meter's own drawing size
     juce::Path clip; clip.addRoundedRectangle(r, 4.0f);
 
     // warm backlit face

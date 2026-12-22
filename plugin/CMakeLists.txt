@@ -65,11 +65,7 @@ foreach(fx ButterComp2 Srsly2 SweetWide Tube2 Density Air2 Channel9 ChorusEnsemb
     set_source_files_properties(${V}/airwindows/plugins/LinuxVST/src/${fx}/${fx}.cpp
         PROPERTIES COMPILE_DEFINITIONS "createEffectInstance=createEffectInstance_${fx}")
 endforeach()
-if(MSVC)
-    target_compile_options(plugsalot_upstream_dsp PRIVATE /W0 /D_USE_MATH_DEFINES /bigobj)
-else()
-    target_compile_options(plugsalot_upstream_dsp PRIVATE -w)
-endif()
+target_compile_options(plugsalot_upstream_dsp PRIVATE -w)
 
 # Dragonfly Plate + freeverb3: older code with C++98 exception specifications,
 # so it builds as its own C++14 library.
@@ -90,11 +86,7 @@ target_include_directories(plugsalot_dragonfly PUBLIC
     ${DF}/common
     ${DF}/plugins/dragonfly-plate-reverb
 )
-if(MSVC)
-    target_compile_options(plugsalot_dragonfly PRIVATE /W0 /D_USE_MATH_DEFINES)
-else()
-    target_compile_options(plugsalot_dragonfly PRIVATE -w)
-endif()
+target_compile_options(plugsalot_dragonfly PRIVATE -w)
 
 # LSP Parametric Equalizer: the vendored LSP Filter and FilterBank classes (LGPL-3.0-or-later) with
 # the generic C++ kernels from lsp-dsp-lib bound in LspKernels.cpp. Built as its own library with
@@ -106,27 +98,14 @@ add_library(plugsalot_lsp STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/dsp/modules/LspKernels.cpp
 )
 set_target_properties(plugsalot_lsp PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON POSITION_INDEPENDENT_CODE ON)
-# BUILTIN: the code is compiled into the plug-in, so nothing is dllimport-ed on Windows.
+# BUILTIN: the code is compiled into the plug-in rather than imported from a shared library.
 target_compile_definitions(plugsalot_lsp PUBLIC LSP_DSP_LIB_USE_CXX_IFACE LSP_DSP_UNITS_BUILTIN LSP_COMMON_LIB_BUILTIN LSP_DSP_LIB_BUILTIN)
 target_include_directories(plugsalot_lsp PUBLIC
     ${V}/lsp-dsp-units/include
     ${V}/lsp-common-lib/include
     ${V}/lsp-dsp-lib/include
 )
-if(MSVC)
-    target_include_directories(plugsalot_lsp BEFORE PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/shims/msvc-lsp)
-    target_compile_options(plugsalot_lsp PRIVATE /W0 /D_USE_MATH_DEFINES /FI${CMAKE_CURRENT_SOURCE_DIR}/shims/msvc-lsp/lsp_msvc_compat.h)
-    # The wrapper includes the same LSP headers, so it needs the same shims.
-    set_source_files_properties(src/dsp/modules/ParaEqModule.cpp PROPERTIES
-        INCLUDE_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}/shims/msvc-lsp
-        COMPILE_OPTIONS "/FI${CMAKE_CURRENT_SOURCE_DIR}/shims/msvc-lsp/lsp_msvc_compat.h")
-else()
-    target_compile_options(plugsalot_lsp PRIVATE -w)
-endif()
-
-# TuneBrew's header-only engine uses M_PI, which MSVC only declares with _USE_MATH_DEFINES set
-# before the first <cmath> include.
-set_source_files_properties(src/dsp/modules/TuneBrewModule.cpp PROPERTIES COMPILE_DEFINITIONS _USE_MATH_DEFINES)
+target_compile_options(plugsalot_lsp PRIVATE -w)
 
 # Dragonfly Hall and Room. Every Dragonfly plug-in names its DSP class DragonflyReverbDSP and its
 # parameter header DistrhoPluginInfo.h, so each one is its own small library with the class renamed.
@@ -147,11 +126,7 @@ foreach(df hall room)
         ${DF}/plugins/dragonfly-${df}-reverb
         ${CMAKE_CURRENT_SOURCE_DIR}/src/dsp/modules
     )
-    if(MSVC)
-        target_compile_options(plugsalot_dragonfly_${df} PRIVATE /W0 /D_USE_MATH_DEFINES)
-    else()
-        target_compile_options(plugsalot_dragonfly_${df} PRIVATE -w)
-    endif()
+    target_compile_options(plugsalot_dragonfly_${df} PRIVATE -w)
     target_link_libraries(plugsalot_dragonfly_${df} PUBLIC plugsalot_dragonfly)
 endforeach()
 
@@ -190,11 +165,7 @@ target_include_directories(plugsalot_nam PUBLIC
     ${NAMDIR} ${NAMDIR}/Dependencies/nlohmann ${V}/eigen
     ${V}/audiodsptools ${V}/nam-plugin ${NAM_FWD}/stub
 )
-if(MSVC)
-    target_compile_options(plugsalot_nam PRIVATE /W0 /bigobj /D_USE_MATH_DEFINES)
-else()
-    target_compile_options(plugsalot_nam PRIVATE -w)
-endif()
+target_compile_options(plugsalot_nam PRIVATE -w)
 
 # ---------------------------------------------------------------------------
 # Embedded data: the built catalogue, raw upstream parameter lists, AI guidelines
@@ -226,11 +197,11 @@ juce_add_binary_data(PlugsalotData
 )
 
 # Guitarix Faust DSP (vendored, unmodified): each wrapper TU finds its own plug-in's dsp/ directory.
-set_source_files_properties(src/dsp/modules/GxSupersonicDsp.cpp PROPERTIES INCLUDE_DIRECTORIES ${V}/gx-supersonic/dsp COMPILE_OPTIONS "$<IF:$<CXX_COMPILER_ID:MSVC>,/W0,-w>")
-set_source_files_properties(src/dsp/modules/GxBlueAmpDsp.cpp    PROPERTIES INCLUDE_DIRECTORIES ${V}/gx-blueamp/dsp    COMPILE_OPTIONS "$<IF:$<CXX_COMPILER_ID:MSVC>,/W0,-w>")
-set_source_files_properties(src/dsp/modules/GxGuvnorDsp.cpp     PROPERTIES INCLUDE_DIRECTORIES ${V}/gx-guvnor/dsp     COMPILE_OPTIONS "$<IF:$<CXX_COMPILER_ID:MSVC>,/W0,-w>")
-set_source_files_properties(src/dsp/modules/GxUltraCabDsp.cpp   PROPERTIES INCLUDE_DIRECTORIES ${V}/gx-ultracab/dsp   COMPILE_OPTIONS "$<IF:$<CXX_COMPILER_ID:MSVC>,/W0,-w>")
-set_source_files_properties(src/dsp/modules/GxPlexiDsp.cpp      PROPERTIES INCLUDE_DIRECTORIES ${V}/gx-plexi/dsp      COMPILE_OPTIONS "$<IF:$<CXX_COMPILER_ID:MSVC>,/W0,-w>")
+set_source_files_properties(src/dsp/modules/GxSupersonicDsp.cpp PROPERTIES INCLUDE_DIRECTORIES ${V}/gx-supersonic/dsp COMPILE_OPTIONS -w)
+set_source_files_properties(src/dsp/modules/GxBlueAmpDsp.cpp    PROPERTIES INCLUDE_DIRECTORIES ${V}/gx-blueamp/dsp    COMPILE_OPTIONS -w)
+set_source_files_properties(src/dsp/modules/GxGuvnorDsp.cpp     PROPERTIES INCLUDE_DIRECTORIES ${V}/gx-guvnor/dsp     COMPILE_OPTIONS -w)
+set_source_files_properties(src/dsp/modules/GxUltraCabDsp.cpp   PROPERTIES INCLUDE_DIRECTORIES ${V}/gx-ultracab/dsp   COMPILE_OPTIONS -w)
+set_source_files_properties(src/dsp/modules/GxPlexiDsp.cpp      PROPERTIES INCLUDE_DIRECTORIES ${V}/gx-plexi/dsp      COMPILE_OPTIONS -w)
 
 # Engine sources shared by the plugin and the test runner (no GUI dependencies).
 set(PLUGSALOT_ENGINE_SOURCES
@@ -281,13 +252,10 @@ set(PLUGSALOT_ENGINE_SOURCES
 # ---------------------------------------------------------------------------
 # The plugin
 # ---------------------------------------------------------------------------
-set(PLUGSALOT_FORMATS VST3 Standalone)
-if(APPLE)
-    list(APPEND PLUGSALOT_FORMATS AU)
-endif()
-if(UNIX AND NOT APPLE)
-    list(APPEND PLUGSALOT_FORMATS LV2)
-endif()
+# LV2 is what MusicBrew loads; VST3 is for other Linux DAWs.
+set(PLUGSALOT_FORMATS LV2 VST3 Standalone)
+
+find_package(X11 REQUIRED)   # clipboard and keyboard focus (see src/ui/Clipboard.h, LinuxFocus.h)
 
 juce_add_plugin(Plugsalot
     PRODUCT_NAME "Plugsalot"
@@ -304,10 +272,7 @@ juce_add_plugin(Plugsalot
     NEEDS_WEB_BROWSER FALSE
     COPY_PLUGIN_AFTER_BUILD FALSE
     VST3_CATEGORIES Fx Tools
-    AU_MAIN_TYPE kAudioUnitType_Effect
     LV2URI "https://github.com/adinwalls/plugsalot"
-    MICROPHONE_PERMISSION_ENABLED TRUE
-    MICROPHONE_PERMISSION_TEXT "Plugsalot processes live input in the standalone app."
 )
 
 target_sources(Plugsalot PRIVATE
@@ -315,6 +280,7 @@ target_sources(Plugsalot PRIVATE
     src/PluginProcessor.cpp
     src/PluginEditor.cpp
     src/ui/ChatPanel.cpp
+    src/ui/Clipboard.cpp
     src/ui/Vintage.cpp
     src/ui/RackPanel.cpp
     src/ui/ModuleEditor.cpp
@@ -341,6 +307,7 @@ target_link_libraries(Plugsalot
         plugsalot_upstream_dsp
         plugsalot_dragonfly_hall plugsalot_dragonfly_room plugsalot_dragonfly
         plugsalot_nam plugsalot_lsp
+        X11::X11
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC

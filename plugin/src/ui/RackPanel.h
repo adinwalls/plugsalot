@@ -14,7 +14,7 @@ class RackPanel final : public juce::Component, private juce::Timer
 {
 public:
     static constexpr int maxSlots = 7;
-    static constexpr int cardWidth = 106, cardHeight = 568, pad = 16, gap = 6;
+    static constexpr int cardWidth = 78, cardHeight = 416, pad = 12, gap = 5;
 
     explicit RackPanel(PlugsalotProcessor& p);
     ~RackPanel() override;

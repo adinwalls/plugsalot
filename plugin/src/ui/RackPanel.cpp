@@ -45,7 +45,7 @@ float easeOutBack(float t)
 class RackPanel::Knob final : public juce::Component, public juce::SettableTooltipClient, private juce::Timer
 {
 public:
-    static constexpr int ringSize = 46, capSize = 36;   // scaled with the 106 px card
+    static constexpr int ringSize = 34, capSize = 26;   // sized for the 78 px card
 
     Knob(PlugsalotProcessor& p, int slotIndex, ParamSpec spec, KnobSpec ks)
         : proc(p), slot(slotIndex), param(std::move(spec)), knob(std::move(ks))
@@ -113,11 +113,11 @@ public:
     {
         vintage::drawKnob(g, { getWidth() * 0.5f, (float) ringSize * 0.5f }, knob.colour, (float) shown, (float) ringSize, (float) capSize);
         g.setColour(juce::Colour(0xffccd4de));
-        g.setFont(vintage::condensed(11.0f, false).withExtraKerningFactor(0.1f));
+        g.setFont(vintage::condensed(10.5f, false).withExtraKerningFactor(0.08f));
         const bool showValue = dragging || isMouseOver();
         g.setColour(showValue ? vintage::col::gold : juce::Colour(0xffccd4de));
         g.drawFittedText(showValue ? param.format(current) : knob.label.toUpperCase(),
-                         juce::Rectangle<int>(0, ringSize + 2, getWidth(), 11), juce::Justification::centred, 1, 0.7f);
+                         juce::Rectangle<int>(0, ringSize + 1, getWidth(), 11), juce::Justification::centred, 1, 0.7f);
     }
 
     void mouseDown(const juce::MouseEvent&) override
@@ -256,32 +256,32 @@ public:
         g.setColour(juce::Colour(0x1fffffff));
         g.drawRoundedRectangle(r.reduced(0.5f), 4.0f, 1.0f);
 
-        vintage::drawScrew(g, { 14.5f, 14.0f }, 11.0f, 0.7f);
-        vintage::drawScrew(g, { r.getWidth() - 14.5f, 14.0f }, 11.0f, 2.3f);
+        vintage::drawScrew(g, { 9.5f, 9.0f }, 8.0f, 0.7f);
+        vintage::drawScrew(g, { r.getWidth() - 9.5f, 9.0f }, 8.0f, 2.3f);
         if (spec == nullptr)
             return;
 
-        vintage::drawTape(g, { 6.0f, 28.0f, r.getWidth() - 12.0f, 34.0f }, spec->tape.isNotEmpty() ? spec->tape.toUpperCase() : spec->name.toUpperCase(),
-                          11.5f, tapeTilt[slot % 6]);
+        vintage::drawTape(g, { 3.0f, 17.0f, r.getWidth() - 6.0f, 27.0f }, spec->tape.isNotEmpty() ? spec->tape.toUpperCase() : spec->name.toUpperCase(),
+                          9.5f, tapeTilt[slot % 6]);
         g.setColour(juce::Colour(0xfff1f4f7));
-        g.setFont(vintage::condensed(16.0f).withExtraKerningFactor(0.08f));
-        g.drawFittedText(spec->name.toUpperCase(), 4, 68, getWidth() - 8, 19, juce::Justification::centred, 1, 0.7f);
-        g.setColour(vintage::col::textLow);
-        g.setFont(vintage::body(10.5f));
-        g.drawFittedText(spec->maker.isNotEmpty() ? spec->maker : spec->upstreamName, 4, 88, getWidth() - 8, 13, juce::Justification::centred, 1, 0.7f);
-
-        vintage::drawLed(g, { inButton.getX() - 10.0f - 5.5f, inButton.getBounds().getCentreY() + 0.0f }, 11.0f, ! bypassed);
+        g.setFont(vintage::condensed(13.5f).withExtraKerningFactor(0.05f));
+        g.drawFittedText(spec->name.toUpperCase(), 3, 47, getWidth() - 6, 15, juce::Justification::centred, 1, 0.7f);
         g.setColour(vintage::col::textLow);
         g.setFont(vintage::body(9.5f));
-        g.drawText(spec->licence, 0, inButton.getBottom() + 4, getWidth(), 12, juce::Justification::centred);
+        g.drawFittedText(spec->maker.isNotEmpty() ? spec->maker : spec->upstreamName, 3, 62, getWidth() - 6, 11, juce::Justification::centred, 1, 0.7f);
+
+        vintage::drawLed(g, { inButton.getX() - 11.0f, inButton.getBounds().getCentreY() + 0.0f }, 8.0f, ! bypassed);
+        g.setColour(vintage::col::textLow);
+        g.setFont(vintage::body(8.5f));
+        g.drawText(spec->licence, 0, inButton.getBottom() + 2, getWidth(), 11, juce::Justification::centred);
     }
 
     void resized() override
     {
-        plate.setBounds(2, 64, getWidth() - 4, 42);
-        inButton.setBounds((getWidth() - 46) / 2, 494, 46, 28);
+        plate.setBounds(2, 45, getWidth() - 4, 30);
+        inButton.setBounds((getWidth() - 36) / 2, 374, 36, 23);
         if (keyDisplay != nullptr)
-            keyDisplay->setBounds(6, 106, getWidth() - 12, KeyDisplay::height);
+            keyDisplay->setBounds(4, 77, getWidth() - 8, KeyDisplay::height);
         layoutKnobs();
     }
 
@@ -314,7 +314,7 @@ private:
         {
             vintage::drawCapButton(g, getLocalBounds().toFloat(), down, card->bypassed);
             g.setColour(card->bypassed ? juce::Colour(0xff2a2a2a) : juce::Colour(0xff25272b));
-            g.setFont(vintage::condensed(14.0f, false).withExtraKerningFactor(0.1f));
+            g.setFont(vintage::condensed(12.5f, false).withExtraKerningFactor(0.1f));
             g.drawText("IN", getLocalBounds().withTrimmedBottom(2).translated(0, down ? 2 : 0), juce::Justification::centred);
         }
         void mouseDown(const juce::MouseEvent&) override { down = true; repaint(); }
@@ -355,12 +355,12 @@ private:
     {
         if (knobs.isEmpty())
             return;
-        const int top = keyDisplay != nullptr ? 106 + KeyDisplay::height + 6 : 108, bottom = 490;
-        const int pitch = juce::jmin(75, (bottom - top) / knobs.size());
+        const int top = keyDisplay != nullptr ? 77 + KeyDisplay::height + 5 : 80, bottom = 370;
+        const int pitch = juce::jmin(56, (bottom - top) / knobs.size());
         int y = top;
         for (auto* k : knobs)
         {
-            k->setBounds((getWidth() - 70) / 2, y, 70, pitch);
+            k->setBounds(2, y, getWidth() - 4, pitch);
             y += pitch;
         }
     }
@@ -491,7 +491,7 @@ void RackPanel::timerCallback()
             {
                 const float u = juce::jlimit(0.0f, 1.0f, (float) ((lt - 170.0) / 520.0));
                 const float e = u * u * u;
-                dy = -14.0f - 626.0f * e; rot = -1.0f - 3.0f * e;
+                dy = -14.0f - ((float) cardHeight + 58.0f) * e; rot = -1.0f - 3.0f * e;
                 alpha = 1.0f - juce::jlimit(0.0f, 1.0f, (float) ((lt - 270.0) / 420.0));
             }
         }
@@ -513,7 +513,7 @@ void RackPanel::timerCallback()
         }
         const float u = (float) (et / 560.0);
         const float f = easeOutBack(u);
-        c->setTransform(juce::AffineTransform::translation(0.0f, -640.0f * (1.0f - f)));
+        c->setTransform(juce::AffineTransform::translation(0.0f, -((float) cardHeight + 72.0f) * (1.0f - f)));
         c->setAlpha(juce::jlimit(0.0f, 1.0f, u / 0.3f));
         if (et < 560.0)
         {
@@ -569,7 +569,7 @@ void RackPanel::paint(juce::Graphics& g)
         g.setColour(juce::Colour(0xff232a33));
         g.drawRoundedRectangle(b.reduced(0.5f), 3.0f, 1.0f);
         // pins at the foot of the slot
-        const auto pins = juce::Rectangle<float>(b.getX() + 27.0f, b.getBottom() - 26.0f, b.getWidth() - 54.0f, 14.0f);
+        const auto pins = juce::Rectangle<float>(b.getX() + 20.0f, b.getBottom() - 20.0f, b.getWidth() - 40.0f, 11.0f);
         g.setColour(juce::Colour(0xff1d2229));
         g.fillRect(pins.expanded(2.0f));
         for (float x = pins.getX(); x < pins.getRight(); x += 7.0f)
@@ -583,7 +583,7 @@ void RackPanel::paint(juce::Graphics& g)
         if (i >= (int) proc.getChain().slots.size() && ! animating)
         {
             g.setColour(juce::Colour(0xff59636f));
-            g.setFont(vintage::condensed(12.0f, false).withExtraKerningFactor(0.2f));
+            g.setFont(vintage::condensed(10.5f, false).withExtraKerningFactor(0.14f));
             g.drawText("EMPTY SLOT", b.withTrimmedTop(b.getHeight() * 0.46f - 8.0f).withHeight(16.0f), juce::Justification::centred);
         }
     }
