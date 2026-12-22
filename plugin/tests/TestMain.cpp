@@ -716,6 +716,10 @@ static void testReplyParsing(const Catalogue& cat)
     check(bad.kind == AiOutcome::Kind::Error && bad.message.contains("outside"), "out-of-range value rejected with a usable message");
     auto prose = s.interpret("Sure! Here you go: {\"schema_version\":1,\"source\":\"x\",\"stage\":\"tracking\",\"chain\":[{\"module\":\"limiter\",\"params\":{}}],\"explanation\":\"\"} hope that helps", none, "normal");
     check(prose.kind == AiOutcome::Kind::Error && prose.message.contains("tracking"), "JSON found inside prose, tracking rule enforced");
+    auto braces = s.interpret("Note {see below}. {\"schema_version\":1,\"source\":\"bass\",\"stage\":\"mixing\",\"chain\":[{\"module\":\"tape\",\"params\":{}}],\"explanation\":\"Uses a } brace.\"} Done {ok}", none, "normal");
+    check(braces.kind == AiOutcome::Kind::Chain, "JSON found among stray braces in prose");
+    auto cut = s.interpret("{\"schema_version\":1,\"source\":\"x\",\"chain\":[{\"module\":\"tape\",\"params\":{\"dri", none, "normal", true);
+    check(cut.kind == AiOutcome::Kind::Error && cut.notJson && cut.message.contains("cut off"), "truncated reply reported as cut off");
 }
 
 // Needs tests/mock_tone3000.py running and PLUGSALOT_TONE3000_BASE pointing at it.

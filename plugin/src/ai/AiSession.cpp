@@ -17,13 +17,17 @@ AiSession::~AiSession()
     pool.removeAllJobs(true, 5000);
 }
 
-AiOutcome AiSession::interpret(const juce::String& replyText, const ChainState& current, const juce::String& cpuMode) const
+AiOutcome AiSession::interpret(const juce::String& replyText, const ChainState& current, const juce::String& cpuMode,
+                               bool truncated) const
 {
     AiOutcome out;
     auto json = LlmClient::extractJson(replyText);
     if (! json.isObject())
     {
-        out.message = "The reply was not valid JSON.";
+        out.notJson = true;
+        out.message = truncated
+            ? "The reply was cut off before the JSON object was complete (it hit the output length limit)."
+            : "The reply was not valid JSON.";
         return out;
     }
     if (json.hasProperty("question") && ! json.hasProperty("chain") && ! json.hasProperty("changes"))
@@ -75,18 +79,27 @@ AiOutcome AiSession::runExchange(const ProviderSettings& settings, const Session
         }
         turns.push_back({ false, reply.text });
 
-        auto outcome = interpret(reply.text, current, ctx.cpuMode);
+        auto outcome = interpret(reply.text, current, ctx.cpuMode, reply.truncated);
         outcome.model = reply.model;
         outcome.retried = attempt > 0;
         if (outcome.kind != AiOutcome::Kind::Error)
             return outcome;
 
         if (attempt == 0)
-            turns.push_back({ true, PromptBuilder::retryTurn(juce::StringArray::fromLines(outcome.message)) });
+            turns.push_back({ true, outcome.notJson ? PromptBuilder::retryJsonTurn(reply.truncated)
+                                                    : PromptBuilder::retryTurn(juce::StringArray::fromLines(outcome.message)) });
         else
         {
-            outcome.message = "The AI's suggestion broke Plugsalot's safety rules twice, so nothing was changed. Details:\n"
-                              + outcome.message;
+            if (outcome.notJson)
+            {
+                auto snippet = reply.text.trim().substring(0, 160).replaceCharacters("\r\n", "  ");
+                outcome.message = "The AI's reply could not be read twice in a row, so nothing was changed. "
+                                  + outcome.message + " Try a shorter request, fewer steps at once, or a different model in Settings."
+                                  + "\nStart of the reply: " + snippet;
+            }
+            else
+                outcome.message = "The AI's suggestion broke Plugsalot's safety rules twice, so nothing was changed. Details:\n"
+                                  + outcome.message;
             return outcome;
         }
     }

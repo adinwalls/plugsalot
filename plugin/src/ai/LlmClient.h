@@ -38,6 +38,7 @@ struct LlmResult
     juce::String error;   // readable error otherwise
     juce::String model;   // model actually used
     int status = 0;       // HTTP status (0 = no response)
+    bool truncated = false; // the model hit its output limit, so the text is cut off
 
     // Busy or rate-limited: worth trying again, or trying another model.
     bool isTemporary() const { return status == 429 || status == 500 || status == 502 || status == 503 || status == 504 || status == 529; }
